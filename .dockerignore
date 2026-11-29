@@ -12,6 +12,13 @@
 *.md
 LICENSE
 
+# 群晖（Synology）打包专用物料：Docker 镜像完全不需要，排除出构建上下文，
+# 确保 Docker 打包不夹带群晖的配置 / 脚本 / 向导 / 图标 / 套件目录
+dsm7/
+bin/
+config/
+ui/
+
 # Docker 本身
 docker/
 .dockerignore
