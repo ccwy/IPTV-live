@@ -1,0 +1,7 @@
+{
+    "defaults": {
+        "run-as": "package"
+    },
+    "username": "iptv-live",
+    "groupname": "synocommunity"
+}

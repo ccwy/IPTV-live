@@ -173,6 +173,15 @@ docker run -d -p 19890:19890 --env-file playlist.env iptv-live:latest
 4. 使用搜索框按频道名过滤，下拉框按分组筛选
 5. 点击频道即可播放
 
+## 群晖 DSM7 套件（SPK）
+
+仓库内置 `dsm7/` 可将本程序打包为群晖 DSM7 套件；CI（`.github/workflows/docker-build.yml` 的 `build-spk` 作业）在检测到版本时随 Docker 镜像一起发布 x64/arm64 两种 SPK。
+
+- 本地构建：`./dsm7/build-all.sh . 1.5.13`（产物在 `dsm7/*.spk`）
+- 安装：DSM 套件中心 → 手动安装 → 上传对应架构 SPK，访问 `http://<NAS-IP>:19890`
+- 配置：`/var/packages/iptv-live/var/config/iptv-live.env`
+- 详见 [dsm7/README.md](dsm7/README.md)
+
 ## 技术栈
 
 - **后端**：Go 标准库（net/http / net/url / crypto/tls / crypto/aes / embed），零外部依赖，经 go:embed 将静态资源编译进二进制，Docker 镜像基于 scratch 最小化
