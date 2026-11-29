@@ -981,6 +981,7 @@ body {
         try { video.pause(); video.removeAttribute('src'); video.load(); } catch(e) {}
         channelNameOverlay.classList.remove('show');
         if (overlayTimer) { clearTimeout(overlayTimer); overlayTimer = null; }
+        buildGroupSelect();
         renderChannelList();
         setStatus('播放列表已删除', 'status-ok');
       }
