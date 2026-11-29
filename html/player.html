@@ -35,12 +35,20 @@ body {
 }
 #toggle-sidebar:hover { background: rgba(255,255,255,.1); color: #fff; }
 .sidebar-section { padding: 10px 12px; border-bottom: 1px solid rgba(15,52,96,.5); }
-.url-row { display: flex; gap: 6px; }
-.url-row input {
-  flex: 1; min-width: 0; padding: 8px 10px; background: #1a1a2e; border: 1px solid #0f3460;
+.url-row { display: flex; gap: 6px; align-items: stretch; }
+/* URL 行输入框：覆盖 .sidebar-section input[type=text] 的通用样式（宽度/内边距/底部外边距），
+   与“加载”按钮统一为同高 34px，避免按钮显得比输入框大 */
+.sidebar-section .url-row input[type="text"] {
+  flex: 1; min-width: 0; width: auto; height: 34px; margin-bottom: 0;
+  padding: 0 10px; background: #1a1a2e; border: 1px solid #0f3460;
   border-radius: 6px; color: #e0e0e0; font-size: 13px; outline: none;
 }
-.url-row input:focus { border-color: #e94560; }
+.sidebar-section .url-row input[type="text"]:focus { border-color: #e94560; }
+/* “加载”按钮：与输入框等高、同字号 */
+.url-row .btn {
+  height: 34px; padding: 0 14px; font-size: 13px; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+}
 .btn {
   padding: clamp(4px, 1.5vw, 8px) clamp(8px, 2.5vw, 14px); background: #e94560; color: #fff; border: none; border-radius: 6px;
   font-size: clamp(11px, 1.8vw, 13px); cursor: pointer; white-space: nowrap; transition: background .2s;
