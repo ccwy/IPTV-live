@@ -4,14 +4,27 @@
     "items": [
       {
         "type": "statictext",
-        "desc": "可选：填写默认播放列表 URL（每个框一个源，留空则在网页里自行添加）。"
+        "desc": "可选：填写默认播放列表。每行填一个源：URL 必填，名称可留空（留空自动取源的文件名）。"
       },
       {
         "type": "textfield",
         "subitems": [
           {
             "key": "wizard_url_1",
-            "desc": "播放列表 URL 1（可选）",
+            "desc": "源1 URL（可选）",
+            "defaultValue": "",
+            "validator": {
+              "allowBlank": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "textfield",
+        "subitems": [
+          {
+            "key": "wizard_name_1",
+            "desc": "源1 显示名称（可选，留空取文件名）",
             "defaultValue": "",
             "validator": {
               "allowBlank": true
@@ -24,7 +37,20 @@
         "subitems": [
           {
             "key": "wizard_url_2",
-            "desc": "播放列表 URL 2（可选）",
+            "desc": "源2 URL（可选）",
+            "defaultValue": "",
+            "validator": {
+              "allowBlank": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "textfield",
+        "subitems": [
+          {
+            "key": "wizard_name_2",
+            "desc": "源2 显示名称（可选，留空取文件名）",
             "defaultValue": "",
             "validator": {
               "allowBlank": true
@@ -37,7 +63,20 @@
         "subitems": [
           {
             "key": "wizard_url_3",
-            "desc": "播放列表 URL 3（可选）",
+            "desc": "源3 URL（可选）",
+            "defaultValue": "",
+            "validator": {
+              "allowBlank": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "textfield",
+        "subitems": [
+          {
+            "key": "wizard_name_3",
+            "desc": "源3 显示名称（可选，留空取文件名）",
             "defaultValue": "",
             "validator": {
               "allowBlank": true
@@ -50,7 +89,20 @@
         "subitems": [
           {
             "key": "wizard_url_4",
-            "desc": "播放列表 URL 4（可选）",
+            "desc": "源4 URL（可选）",
+            "defaultValue": "",
+            "validator": {
+              "allowBlank": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "textfield",
+        "subitems": [
+          {
+            "key": "wizard_name_4",
+            "desc": "源4 显示名称（可选，留空取文件名）",
             "defaultValue": "",
             "validator": {
               "allowBlank": true
@@ -63,7 +115,20 @@
         "subitems": [
           {
             "key": "wizard_url_5",
-            "desc": "播放列表 URL 5（可选）",
+            "desc": "源5 URL（可选）",
+            "defaultValue": "",
+            "validator": {
+              "allowBlank": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "textfield",
+        "subitems": [
+          {
+            "key": "wizard_name_5",
+            "desc": "源5 显示名称（可选，留空取文件名）",
             "defaultValue": "",
             "validator": {
               "allowBlank": true
@@ -76,7 +141,7 @@
         "subitems": [
           {
             "key": "wizard_url_6",
-            "desc": "播放列表 URL 6（可选）",
+            "desc": "源6 URL（可选）",
             "defaultValue": "",
             "validator": {
               "allowBlank": true
@@ -88,21 +153,8 @@
         "type": "textfield",
         "subitems": [
           {
-            "key": "wizard_url_7",
-            "desc": "播放列表 URL 7（可选）",
-            "defaultValue": "",
-            "validator": {
-              "allowBlank": true
-            }
-          }
-        ]
-      },
-      {
-        "type": "textfield",
-        "subitems": [
-          {
-            "key": "wizard_url_8",
-            "desc": "播放列表 URL 8（可选）",
+            "key": "wizard_name_6",
+            "desc": "源6 显示名称（可选，留空取文件名）",
             "defaultValue": "",
             "validator": {
               "allowBlank": true

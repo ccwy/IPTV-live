@@ -24,30 +24,55 @@ SERVICE_COMMAND[0]="${IPTV_WRAPPER}"
 SVC_BACKGROUND=y
 SVC_WRITE_PID=y
 
-# 安装向导(install_uifile)录入的默认播放列表 URL -> 写入 env 配置
-# 读取 wizard_url_1..wizard_url_8（每个输入框一个源），并兼容 wizard_playlists(逗号分隔)
+# 从 URL 取"文件名"作为显示名：末段路径去扩展名；为空则用主机名
+_iptv_name_from_url ()
+{
+    _x="$1"
+    _rest=${_x#*://}
+    _host=${_rest%%/*}
+    case "$_rest" in
+        */*) _path=${_rest#*/} ;;
+        *)   _path="" ;;
+    esac
+    _path=${_path%%\?*}
+    _path=${_path%%#*}
+    _base=${_path##*/}
+    _base=${_base%.m3u8}
+    _base=${_base%.m3u}
+    _base=${_base%.txt}
+    if [ -n "$_base" ]; then printf '%s' "$_base"; else printf '%s' "$_host"; fi
+}
+
+# 安装向导(install_uifile)录入的默认播放列表 -> 写入 env 配置
+# 读取 wizard_url_1..N 与 wizard_name_1..N（名称留空则取文件名）
 service_postinst ()
 {
     _envf="${SYNOPKG_PKGVAR}/config/iptvlive.env"
     [ -f "$_envf" ] || return 0
     _json="["
     _i=0
-    _oldifs="$IFS"
     set -f
-    IFS=','
-    for _k in wizard_playlists wizard_url_1 wizard_url_2 wizard_url_3 wizard_url_4 wizard_url_5 wizard_url_6 wizard_url_7 wizard_url_8; do
-        eval "_v=\"\${$_k:-}\""
-        for _u in $_v; do
-            _u=$(printf '%s' "$_u" | tr -d ' \t\r\n')
-            [ -n "$_u" ] || continue
-            # 单引号会破坏 PLAYLISTS='...' 的 shell 引用，转成等价的 %27
-            _u=$(printf '%s' "$_u" | sed "s/'/%27/g")
+    _n=1
+    while [ "$_n" -le 6 ]; do
+        eval "_u=\"\${wizard_url_$_n:-}\""
+        eval "_nm=\"\${wizard_name_$_n:-}\""
+        _u=$(printf '%s' "$_u" | tr -d ' \t\r\n')
+        if [ -n "$_u" ]; then
+            _nm=$(printf '%s' "$_nm" | tr -d '\t\r\n')
+            if [ -z "$_nm" ]; then
+                _nm=$(_iptv_name_from_url "$_u")
+            fi
+            # 名称去掉引号/反斜杠，避免破坏 JSON 与 shell 引用
+            _nm=$(printf '%s' "$_nm" | sed -e 's/["\\]//g' -e "s/'//g")
+            [ -n "$_nm" ] || _nm="源$_n"
+            # URL 单引号转 %27，去掉引号/反斜杠
+            _u=$(printf '%s' "$_u" | sed -e "s/'/%27/g" -e 's/["\\]//g')
             if [ "$_i" -gt 0 ]; then _json="${_json},"; fi
-            _json="${_json}{\"name\":\"自定义源$((_i+1))\",\"url\":\"${_u}\"}"
+            _json="${_json}{\"name\":\"${_nm}\",\"url\":\"${_u}\"}"
             _i=$((_i+1))
-        done
+        fi
+        _n=$((_n+1))
     done
-    IFS="$_oldifs"
     set +f
     _json="${_json}]"
     if [ "$_i" -gt 0 ]; then
