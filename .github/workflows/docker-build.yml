@@ -13,12 +13,14 @@ env:
   IMAGE_NAME: iptv-live
 
 jobs:
-  # ── 统一解析版本号（唯一来源）─────────────────────────────────────
-  # docker 与 SPK 共用同一份解析结果，避免两处逻辑各写一遍导致漂移。
-  #   tag  = vX.Y.Z  → Release 的 tag 名、各产物文件名用
-  #   num  = X.Y.Z   → 群晖 SPK 内部 INFO 用（DSM 要求纯数字，不能带 v）
+  # ── 统一解析版本号 + 预先创建 Release 容器（唯一来源）─────────────
+  # 只在这里解析一次、只在这里创建一次 Release：
+  #   tag = vX.Y.Z → Release 的 tag 名 / 各产物文件名
+  #   num = X.Y.Z  → 群晖 SPK 内部 INFO（DSM 要求纯数字）
+  # 各构建 job 完成后各自把产物"追加"进这个已存在的 Release，
+  # 从而做到"单个构建完成即立即发布"，且不会并发抢建同一个 Release。
   prepare:
-    name: 🔢 解析版本号
+    name: 🔢 解析版本号 / 建 Release
     runs-on: ubuntu-latest
 
     outputs:
@@ -50,6 +52,33 @@ jobs:
             echo "num=" >> "$GITHUB_OUTPUT"
             echo "ℹ️ 未检测到版本号，仅构建不发布"
           fi
+
+      - name: 📝 预先创建 Release（有版本时）
+        if: steps.version.outputs.has_version == 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: IPTV Live ${{ steps.version.outputs.tag }}
+          body: |
+            IPTV Live ${{ steps.version.outputs.tag }}
+
+            ## 使用方法
+            1. 按设备架构下载对应 tar 文件：
+               - `iptv-live-amd64-${{ steps.version.outputs.tag }}.tar` — linux/amd64
+               - `iptv-live-arm64-${{ steps.version.outputs.tag }}.tar` — linux/arm64
+            2. 加载镜像：`docker load -i iptv-live-amd64-${{ steps.version.outputs.tag }}.tar`
+            3. 运行容器：`docker run -d -p 8883:19890 iptv-live:latest`
+            4. 访问 http://localhost:8883 即可观看
+
+            ## 群晖 DSM7 套件（SPK）
+            - `iptv-live_x64_${{ steps.version.outputs.tag }}.spk` — x86_64 机型
+            - `iptv-live_arm64_${{ steps.version.outputs.tag }}.spk` — ARM64 机型
+            - 安装：DSM 套件中心 → 手动安装 → 上传对应 SPK，访问 http://<NAS-IP>:19890
+
+            > 各构建完成后会陆续上传对应文件到本 Release。
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   build:
     name: 🐳 Docker 构建 (${{ matrix.arch }})
@@ -92,12 +121,15 @@ jobs:
           mv "${{ env.IMAGE_NAME }}-${{ matrix.arch }}.tar" "${{ env.IMAGE_NAME }}-${{ matrix.arch }}-${{ needs.prepare.outputs.tag }}.tar"
           echo "✅ 已重命名: ${{ env.IMAGE_NAME }}-${{ matrix.arch }}-${{ needs.prepare.outputs.tag }}.tar"
 
-      - name: 📦 上传构建产物
-        uses: actions/upload-artifact@v7
+      # 构建完成 → 立即把本架构镜像追加进 Release（不带 body，正文沿用 prepare 创建时的内容）
+      - name: 🚀 立即发布 ${{ matrix.arch }} 镜像到 Release
+        if: needs.prepare.outputs.has_version == 'true'
+        uses: softprops/action-gh-release@v3
         with:
-          name: ${{ env.IMAGE_NAME }}-${{ matrix.arch }}
-          path: ${{ env.IMAGE_NAME }}-${{ matrix.arch }}*.tar
-          retention-days: 1
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          files: ${{ env.IMAGE_NAME }}-${{ matrix.arch }}-${{ needs.prepare.outputs.tag }}.tar
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   build-spk:
     name: 📦 群晖 SPK (${{ matrix.spkarch }})
@@ -139,49 +171,12 @@ jobs:
           ./dsm7/build-spk.sh "$SPK_VER" "${{ matrix.spkarch }}" "$RUNNER_TEMP/iptv-live"
           ls -la dsm7/*.spk
 
-      - name: 📦 上传 SPK 产物
-        uses: actions/upload-artifact@v7
-        with:
-          name: iptv-live-spk-${{ matrix.spkarch }}
-          path: dsm7/*.spk
-          retention-days: 1
-
-  release:
-    name: 🚀 发布到 Release
-    needs: [ prepare, build, build-spk ]
-    if: needs.prepare.outputs.has_version == 'true'
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: 📥 下载构建产物
-        uses: actions/download-artifact@v4
-        with:
-          pattern: 'iptv-live-*'
-          merge-multiple: true
-
-      - name: 🚀 发布到 Release
+      # 构建完成 → 立即把本架构 SPK 追加进 Release（不带 body，正文沿用 prepare 创建时的内容）
+      - name: 🚀 立即发布 ${{ matrix.spkarch }} SPK 到 Release
+        if: needs.prepare.outputs.has_version == 'true'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
-          name: IPTV Live ${{ needs.prepare.outputs.tag }}
-          body: |
-            IPTV Live ${{ needs.prepare.outputs.tag }}
-
-            ## 使用方法
-            1. 按设备架构下载对应 tar 文件：
-               - `iptv-live-amd64-${{ needs.prepare.outputs.tag }}.tar` — linux/amd64
-               - `iptv-live-arm64-${{ needs.prepare.outputs.tag }}.tar` — linux/arm64
-            2. 加载镜像：`docker load -i iptv-live-amd64-${{ needs.prepare.outputs.tag }}.tar`
-            3. 运行容器：`docker run -d -p 8883:19890 iptv-live:latest`
-            4. 访问 http://localhost:8883 即可观看
-
-            ## 群晖 DSM7 套件（SPK）
-            - `iptv-live_x64_${{ needs.prepare.outputs.tag }}.spk` — x86_64 机型
-            - `iptv-live_arm64_${{ needs.prepare.outputs.tag }}.spk` — ARM64 机型
-            - 安装：DSM 套件中心 → 手动安装 → 上传对应 SPK，访问 http://<NAS-IP>:19890
-          files: |
-            iptv-live-amd64-*.tar
-            iptv-live-arm64-*.tar
-            *.spk
+          files: dsm7/*.spk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
