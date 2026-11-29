@@ -14,21 +14,25 @@ ARCH="${2:?arch must be x64 or arm64}"
 BINARY_PATH="${3:?binary_path is required}"
 
 # DSM 版本号必须为「数字点分」；规范化为 X.Y.Z（不足补 .0，非法回退 1.0.0，可保留 -构建号）
+# VERSION  = 规整后的 X.Y.Z，写进 SPK 内 INFO（DSM 要求纯数字）
+# FILE_VER = 原始版本段（如 4.2），用于 SPK 文件名，保证与 tag / Release 正文 / docker 一致
 _ver="$VERSION"; _build=""
 case "$_ver" in *-[0-9]*) _build="-${_ver##*-}" ;; esac
 _core="${_ver%%-*}"
+FILE_VER="${_core#v}"
 if echo "$_core" | grep -Eq '^[0-9]+(\.[0-9]+){0,3}$'; then
   VERSION=$(printf '%s' "$_core" | awk -F. -v b="$_build" '{printf "%d.%d.%d%s", $1, ($2==""?0:$2), ($3==""?0:$3), b}')
 else
   echo "WARN: 版本号 '$VERSION' 不符合 DSM 数字格式，改用 1.0.0"
   VERSION="1.0.0"
+  FILE_VER="1.0.0"
 fi
 
 PKG_NAME="iptvlive"
 DISPLAY_NAME="IPTV Live"
 DSM_APPNAME="SYNO.SDS.IptvLive.Application"
 WEB_PORT="19890"
-SPK_FILE="iptv-live_${ARCH}_v${VERSION}.spk"
+SPK_FILE="iptv-live_${ARCH}_v${FILE_VER}.spk"
 REPO_ROOT="$(cd "$(dirname "$0")" && pwd)"
 
 # ── DSM arch platform codes per architecture ─────────────────────────
