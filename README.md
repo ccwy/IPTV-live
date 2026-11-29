@@ -179,7 +179,7 @@ docker run -d -p 19890:19890 --env-file playlist.env iptv-live:latest
 
 - 本地构建：`./dsm7/build-all.sh . 1.5.13`（产物在 `dsm7/*.spk`）
 - 安装：DSM 套件中心 → 手动安装 → 上传对应架构 SPK，访问 `http://<NAS-IP>:19890`
-- 配置：`/var/packages/iptv-live/var/config/iptv-live.env`
+- 配置：`/var/packages/iptvlive/var/config/iptv-live.env`
 - 详见 [dsm7/README.md](dsm7/README.md)
 
 ## 技术栈
