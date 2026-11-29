@@ -200,6 +200,9 @@ postinst ()
     call_func "syno_sync_data_folder" install_log
     call_func "syno_sync_cache_folder" install_log
 
+    # 包自定义：安装向导录入的默认播放列表写入 env 配置
+    call_func "service_postinst" install_log
+
     if [ -n "${LOG_FILE}" ]; then
         echo "Installation log: ${INST_LOG}" >> ${LOG_FILE}
     fi

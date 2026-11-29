@@ -23,3 +23,35 @@ SERVICE_COMMAND[0]="${IPTV_WRAPPER}"
 
 SVC_BACKGROUND=y
 SVC_WRITE_PID=y
+
+# 安装向导(install_uifile)录入的默认播放列表 URL -> 写入 env 配置
+# 变量名 ${wizard_playlists} 来自 DSM 安装向导 item 的 key
+service_postinst ()
+{
+    _wiz="${wizard_playlists:-}"
+    [ -n "$_wiz" ] || return 0
+    _envf="${SYNOPKG_PKGVAR}/config/iptvlive.env"
+    [ -f "$_envf" ] || return 0
+    _json="["
+    _i=0
+    _oldifs="$IFS"
+    set -f
+    IFS=','
+    for _u in $_wiz; do
+        _u=$(printf '%s' "$_u" | tr -d ' \t\r\n')
+        [ -n "$_u" ] || continue
+        # 单引号会破坏 PLAYLISTS='...' 的 shell 引用，转成等价的 %27
+        _u=$(printf '%s' "$_u" | sed "s/'/%27/g")
+        if [ "$_i" -gt 0 ]; then _json="${_json},"; fi
+        _json="${_json}{\"name\":\"自定义源$((_i+1))\",\"url\":\"${_u}\"}"
+        _i=$((_i+1))
+    done
+    IFS="$_oldifs"
+    set +f
+    _json="${_json}]"
+    if [ "$_i" -gt 0 ]; then
+        sed -i '/^[[:space:]]*PLAYLISTS=/d' "$_envf"
+        printf "PLAYLISTS='%s'\n" "$_json" >> "$_envf"
+        install_log "service_postinst: 已写入默认播放列表: $_json"
+    fi
+}
