@@ -971,6 +971,8 @@ body {
       var savedUrl = localStorage.getItem('iptv-playlist-url') || '';
       if (savedUrl === url) {
         localStorage.removeItem('iptv-playlist-url');
+        // 输入框里若仍是这条已删除的地址，一并清空
+        if (urlInput.value.trim() === url) urlInput.value = '';
         // 删除的是当前正在使用的播放列表,清理频道状态并停止播放
         allChannels = [];
         currentChannel = null;
@@ -988,7 +990,12 @@ body {
   }
 
   function renderPlaylists() {
-    if (!serverPlaylists.length && !customPlaylists.length) return;
+    if (!serverPlaylists.length && !customPlaylists.length) {
+      // 没有任何播放列表时，清空并隐藏容器，避免删除最后一项后旧按钮残留
+      playlistWrap.innerHTML = '';
+      playlistWrap.hidden = true;
+      return;
+    }
     playlistWrap.hidden = false;
     playlistWrap.innerHTML = '';
     var title = document.createElement('div');
