@@ -4,8 +4,8 @@
 
 ## 产物
 
-- `iptvlive_x64_<version>.spk`（Intel/AMD x86_64）
-- `iptvlive_arm64_<version>.spk`（ARM64）
+- `iptv-live_dsm7_x86_x64_<version>.spk`（Intel/AMD x86_64）
+- `iptv-live_dsm7_arm64_<version>.spk`（ARM64）
 
 ## 本地构建
 

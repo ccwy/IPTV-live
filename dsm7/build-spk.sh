@@ -32,20 +32,24 @@ PKG_NAME="iptvlive"
 DISPLAY_NAME="IPTV Live"
 DSM_APPNAME="SYNO.SDS.IptvLive.Application"
 WEB_PORT="19890"
-SPK_FILE="iptv-live_${ARCH}_v${FILE_VER}.spk"
 REPO_ROOT="$(cd "$(dirname "$0")" && pwd)"
 
 # ── DSM arch platform codes per architecture ─────────────────────────
 case "$ARCH" in
   x64)
     DSM_ARCH="apollolake avoton braswell broadwell broadwellnk broadwellnkv2 broadwellntbap bromolow cedarview denverton dockerx64 epyc7002 geminilake grantley kvmx64 purley r1000 v1000 x86 x86_64"
+    ARCH_TAG="x86_x64"
     ;;
   arm64)
     DSM_ARCH="armada37xx armada7040 armada8080 rtd1296 rtd1619 rtd1619b"
+    ARCH_TAG="arm64"
     ;;
   *)
     echo "ERROR: Unsupported arch: $ARCH (use x64 or arm64)"; exit 1 ;;
 esac
+
+# SPK 文件名：iptv-live_dsm7_<架构>_v<版本>.spk，如 iptv-live_dsm7_x86_x64_v4.3.spk
+SPK_FILE="iptv-live_dsm7_${ARCH_TAG}_v${FILE_VER}.spk"
 
 WORK_DIR="$(mktemp -d)"
 STAGING_DIR="$(mktemp -d)"

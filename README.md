@@ -37,11 +37,11 @@ docker run -d -p 8883:19890 iptvlive
 
 ### 从 Release 下载镜像运行
 
-1. 进入仓库 **Releases** 页面，按设备架构下载对应 tar 文件（如 `iptv-live-amd64-v1.0.0.tar` / `iptv-live-arm64-v1.0.0.tar`，无需登录 GitHub）
+1. 进入仓库 **Releases** 页面，按设备架构下载对应 tar 文件（如 `iptv-live_docker_x86_x64_v1.0.0.tar` / `iptv-live_docker_arm64_v1.0.0.tar`，无需登录 GitHub）
 2. 加载并运行：
 
 ```bash
-docker load -i iptv-live-amd64-v1.0.0.tar
+docker load -i iptv-live_docker_x86_x64_v1.0.0.tar
 docker run -d -p 8883:19890 iptvlive:latest
 ```
 
@@ -64,7 +64,7 @@ docker run -d -p 3000:3000 -e PORT=3000 iptvlive:latest
 先从仓库 **Releases** 页面下载对应架构的 tar 文件，再通过以下任一方式导入镜像：
 
 - **图形界面**：Container Manager → 映像 → 导入 → 选择下载的 tar 文件
-- **SSH 命令行**：`docker load -i iptv-live-amd64-v1.0.0.tar`
+- **SSH 命令行**：`docker load -i iptv-live_docker_x86_x64_v1.0.0.tar`
 
 **方式一：Container Manager 图形界面**
 
