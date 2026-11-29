@@ -28,7 +28,7 @@ PKG_NAME="iptvlive"
 DISPLAY_NAME="IPTV Live"
 DSM_APPNAME="SYNO.SDS.IptvLive.Application"
 WEB_PORT="19890"
-SPK_FILE="iptvlive_${ARCH}_${VERSION}.spk"
+SPK_FILE="iptv-live_${ARCH}_v${VERSION}.spk"
 REPO_ROOT="$(cd "$(dirname "$0")" && pwd)"
 
 # ── DSM arch platform codes per architecture ─────────────────────────

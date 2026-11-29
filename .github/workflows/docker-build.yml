@@ -13,8 +13,47 @@ env:
   IMAGE_NAME: iptv-live
 
 jobs:
+  # ── 统一解析版本号（唯一来源）─────────────────────────────────────
+  # docker 与 SPK 共用同一份解析结果，避免两处逻辑各写一遍导致漂移。
+  #   tag  = vX.Y.Z  → Release 的 tag 名、各产物文件名用
+  #   num  = X.Y.Z   → 群晖 SPK 内部 INFO 用（DSM 要求纯数字，不能带 v）
+  prepare:
+    name: 🔢 解析版本号
+    runs-on: ubuntu-latest
+
+    outputs:
+      has_version: ${{ steps.version.outputs.has_version }}
+      tag: ${{ steps.version.outputs.tag }}
+      num: ${{ steps.version.outputs.num }}
+
+    steps:
+      - name: 🔍 提取版本号
+        id: version
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          RAW=""
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            RAW="${GITHUB_REF#refs/tags/}"                                  # vX.Y.Z
+          else
+            RAW=$(echo "$COMMIT_MSG" | grep -oiE 'v?[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1 || true)
+          fi
+          if [ -n "$RAW" ]; then
+            NUM="${RAW#v}"
+            echo "has_version=true" >> "$GITHUB_OUTPUT"
+            echo "tag=v${NUM}" >> "$GITHUB_OUTPUT"
+            echo "num=${NUM}" >> "$GITHUB_OUTPUT"
+            echo "✅ 检测到版本号: v${NUM}（SPK INFO 用: ${NUM}）"
+          else
+            echo "has_version=false" >> "$GITHUB_OUTPUT"
+            echo "tag=" >> "$GITHUB_OUTPUT"
+            echo "num=" >> "$GITHUB_OUTPUT"
+            echo "ℹ️ 未检测到版本号，仅构建不发布"
+          fi
+
   build:
     name: 🐳 Docker 构建 (${{ matrix.arch }})
+    needs: prepare
     runs-on: ubuntu-24.04
 
     strategy:
@@ -26,38 +65,9 @@ jobs:
           - platform: linux/arm64
             arch: arm64
 
-    outputs:
-      has_version: ${{ steps.version.outputs.has_version }}
-      tag: ${{ steps.version.outputs.tag }}
-
     steps:
       - name: 📥 检出代码
         uses: actions/checkout@v7
-
-      - name: 🔍 提取版本号
-        id: version
-        env:
-          COMMIT_MSG: ${{ github.event.head_commit.message }}
-        run: |
-          HAS_VERSION=false
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            TAG_NAME="${GITHUB_REF#refs/tags/}"
-            HAS_VERSION=true
-          else
-            TAG_NAME=$(echo "$COMMIT_MSG" | grep -oiE 'v[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1 || true)
-            if [ -n "$TAG_NAME" ]; then
-              HAS_VERSION=true
-            fi
-          fi
-          if [ "$HAS_VERSION" = true ]; then
-            echo "tag=$TAG_NAME" >> "$GITHUB_OUTPUT"
-            echo "has_version=true" >> "$GITHUB_OUTPUT"
-            echo "✅ 检测到版本号: $TAG_NAME"
-          else
-            echo "tag=" >> "$GITHUB_OUTPUT"
-            echo "has_version=false" >> "$GITHUB_OUTPUT"
-            echo "ℹ️ 未检测到版本号，仅构建不发布"
-          fi
 
       - name: 🔧 设置 QEMU
         uses: docker/setup-qemu-action@v4
@@ -77,10 +87,10 @@ jobs:
           cache-to: type=gha,mode=max,scope=build-${{ matrix.arch }}
 
       - name: 📦 重命名镜像文件（含版本号）
-        if: steps.version.outputs.has_version == 'true'
+        if: needs.prepare.outputs.has_version == 'true'
         run: |
-          mv "${{ env.IMAGE_NAME }}-${{ matrix.arch }}.tar" "${{ env.IMAGE_NAME }}-${{ matrix.arch }}-${{ steps.version.outputs.tag }}.tar"
-          echo "✅ 已重命名: ${{ env.IMAGE_NAME }}-${{ matrix.arch }}-${{ steps.version.outputs.tag }}.tar"
+          mv "${{ env.IMAGE_NAME }}-${{ matrix.arch }}.tar" "${{ env.IMAGE_NAME }}-${{ matrix.arch }}-${{ needs.prepare.outputs.tag }}.tar"
+          echo "✅ 已重命名: ${{ env.IMAGE_NAME }}-${{ matrix.arch }}-${{ needs.prepare.outputs.tag }}.tar"
 
       - name: 📦 上传构建产物
         uses: actions/upload-artifact@v7
@@ -91,6 +101,7 @@ jobs:
 
   build-spk:
     name: 📦 群晖 SPK (${{ matrix.spkarch }})
+    needs: prepare
     runs-on: ubuntu-24.04
 
     strategy:
@@ -106,20 +117,6 @@ jobs:
       - name: 📥 检出代码
         uses: actions/checkout@v7
 
-      - name: 🔍 解析版本号
-        id: version
-        env:
-          COMMIT_MSG: ${{ github.event.head_commit.message }}
-        run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            VER="${GITHUB_REF#refs/tags/}"; VER="${VER#v}"
-          else
-            VER=$(echo "$COMMIT_MSG" | grep -oiE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1 || true)
-            if [ -z "$VER" ]; then VER="$(git rev-parse --short HEAD)"; fi
-          fi
-          echo "tag=$VER" >> "$GITHUB_OUTPUT"
-          echo "群晖包版本号: $VER"
-
       - name: 🔧 设置 Go
         uses: actions/setup-go@v5
         with:
@@ -132,9 +129,14 @@ jobs:
           file "$RUNNER_TEMP/iptv-live"
 
       - name: 📦 打包群晖 SPK
+        env:
+          SPK_VER: ${{ needs.prepare.outputs.num }}
         run: |
+          # 正式发版用统一解析出的版本；非发版构建回退到短 SHA（build-spk.sh 会规整为合法版本）
+          [ -n "$SPK_VER" ] || SPK_VER="$(git rev-parse --short HEAD)"
+          echo "群晖包版本号: $SPK_VER"
           chmod +x dsm7/build-spk.sh
-          ./dsm7/build-spk.sh "${{ steps.version.outputs.tag }}" "${{ matrix.spkarch }}" "$RUNNER_TEMP/iptv-live"
+          ./dsm7/build-spk.sh "$SPK_VER" "${{ matrix.spkarch }}" "$RUNNER_TEMP/iptv-live"
           ls -la dsm7/*.spk
 
       - name: 📦 上传 SPK 产物
@@ -146,8 +148,8 @@ jobs:
 
   release:
     name: 🚀 发布到 Release
-    needs: [build, build-spk]
-    if: needs.build.outputs.has_version == 'true'
+    needs: [ prepare, build, build-spk ]
+    if: needs.prepare.outputs.has_version == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -160,22 +162,22 @@ jobs:
       - name: 🚀 发布到 Release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ needs.build.outputs.tag }}
-          name: IPTV Live ${{ needs.build.outputs.tag }}
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: IPTV Live ${{ needs.prepare.outputs.tag }}
           body: |
-            IPTV Live ${{ needs.build.outputs.tag }}
+            IPTV Live ${{ needs.prepare.outputs.tag }}
 
             ## 使用方法
             1. 按设备架构下载对应 tar 文件：
-               - `iptv-live-amd64-${{ needs.build.outputs.tag }}.tar` — linux/amd64
-               - `iptv-live-arm64-${{ needs.build.outputs.tag }}.tar` — linux/arm64
-            2. 加载镜像：`docker load -i iptv-live-amd64-${{ needs.build.outputs.tag }}.tar`
+               - `iptv-live-amd64-${{ needs.prepare.outputs.tag }}.tar` — linux/amd64
+               - `iptv-live-arm64-${{ needs.prepare.outputs.tag }}.tar` — linux/arm64
+            2. 加载镜像：`docker load -i iptv-live-amd64-${{ needs.prepare.outputs.tag }}.tar`
             3. 运行容器：`docker run -d -p 8883:19890 iptv-live:latest`
             4. 访问 http://localhost:8883 即可观看
 
             ## 群晖 DSM7 套件（SPK）
-            - `iptv-live_x64_${{ needs.build.outputs.tag }}.spk` — x86_64 机型
-            - `iptv-live_arm64_${{ needs.build.outputs.tag }}.spk` — ARM64 机型
+            - `iptv-live_x64_${{ needs.prepare.outputs.tag }}.spk` — x86_64 机型
+            - `iptv-live_arm64_${{ needs.prepare.outputs.tag }}.spk` — ARM64 机型
             - 安装：DSM 套件中心 → 手动安装 → 上传对应 SPK，访问 http://<NAS-IP>:19890
           files: |
             iptv-live-amd64-*.tar
