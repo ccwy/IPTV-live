@@ -1,13 +1,115 @@
-[{
-  "step_title": "IPTV Live 设置",
-  "items": [{
-    "type": "textfield",
-    "desc": "默认播放列表 URL（可选）。留空则安装后在网页右上角输入框添加即可。多个源请用英文逗号分隔。",
-    "subitems": [{
-      "key": "wizard_playlists",
-      "desc": "播放列表 URL",
-      "defaultValue": "",
-      "validator": {"allowBlank": true}
-    }]
-  }]
-}]
+[
+  {
+    "step_title": "IPTV Live 设置",
+    "items": [
+      {
+        "type": "statictext",
+        "desc": "可选：填写默认播放列表 URL（每个框一个源，留空则在网页里自行添加）。"
+      },
+      {
+        "type": "textfield",
+        "subitems": [
+          {
+            "key": "wizard_url_1",
+            "desc": "播放列表 URL 1（可选）",
+            "defaultValue": "",
+            "validator": {
+              "allowBlank": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "textfield",
+        "subitems": [
+          {
+            "key": "wizard_url_2",
+            "desc": "播放列表 URL 2（可选）",
+            "defaultValue": "",
+            "validator": {
+              "allowBlank": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "textfield",
+        "subitems": [
+          {
+            "key": "wizard_url_3",
+            "desc": "播放列表 URL 3（可选）",
+            "defaultValue": "",
+            "validator": {
+              "allowBlank": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "textfield",
+        "subitems": [
+          {
+            "key": "wizard_url_4",
+            "desc": "播放列表 URL 4（可选）",
+            "defaultValue": "",
+            "validator": {
+              "allowBlank": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "textfield",
+        "subitems": [
+          {
+            "key": "wizard_url_5",
+            "desc": "播放列表 URL 5（可选）",
+            "defaultValue": "",
+            "validator": {
+              "allowBlank": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "textfield",
+        "subitems": [
+          {
+            "key": "wizard_url_6",
+            "desc": "播放列表 URL 6（可选）",
+            "defaultValue": "",
+            "validator": {
+              "allowBlank": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "textfield",
+        "subitems": [
+          {
+            "key": "wizard_url_7",
+            "desc": "播放列表 URL 7（可选）",
+            "defaultValue": "",
+            "validator": {
+              "allowBlank": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "textfield",
+        "subitems": [
+          {
+            "key": "wizard_url_8",
+            "desc": "播放列表 URL 8（可选）",
+            "defaultValue": "",
+            "validator": {
+              "allowBlank": true
+            }
+          }
+        ]
+      }
+    ]
+  }
+]
