@@ -17,7 +17,7 @@
 - 多线路聚合：同一频道有多个播放源时合并为一个频道（列表显示「N线路」），底部控制条 LIVE 后下拉切换线路；某线路致命失败时自动切到下一条未尝试的线路
 - 流地址加密：M3U8 中的子列表/分片/密钥地址经 AES-256-GCM 加密后以 `/stream?s=<密文>` 下发，前端不接触真实源地址
 - 安全加固：SSRF 防护（默认拦截内网/保留地址与云元数据）、上游内容类型与响应头白名单（阻断反射 XSS 与响应头注入）、对外错误信息脱敏（细节写后端日志）
-- 上游 User-Agent 可配置：默认使用 APTV 播放器真实 UA（`AptvPlayer`，部分直播源仅放行 APTV），可通过环境变量 `UPSTREAM_UA` 覆盖（如源要求 `okhttp`/`OTT`/`iPhone` 等）
+- 上游 User-Agent 可配置：默认使用 APTV 播放器真实 UA（`AptvPlayer/1.5.13`，部分直播源仅放行 APTV），可通过环境变量 `UPSTREAM_UA` 覆盖（如源要求 `okhttp`/`OTT`/`iPhone` 等）
 - 深色主题，响应式布局，移动端适配（侧边栏覆盖式布局、小屏自动收起）
 
 ## 快速开始
@@ -100,8 +100,8 @@ services:
       # ALLOW_PRIVATE_NETWORK: "true"
       # 上游 TLS 证书校验，默认 true 跳过校验（兼容自签名源）；设 false 开启严格校验
       # UPSTREAM_TLS_SKIP_VERIFY: "true"
-      # 上游 User-Agent，默认 APTV 真实 UA（AptvPlayer）；如需伪装其它播放器可覆盖
-      # UPSTREAM_UA: "AptvPlayer"
+      # 上游 User-Agent，默认 APTV 真实 UA（AptvPlayer/1.5.13）；如需伪装其它播放器可覆盖
+      # UPSTREAM_UA: "AptvPlayer/1.5.13"
       # 日志级别：debug / info / warn / error / off（越大越安静），默认 info（不打印逐请求日志）
       # LOG_LEVEL: "info"
     restart: unless-stopped
@@ -158,12 +158,12 @@ docker run -d -p 19890:19890 --env-file playlist.env iptv-live:latest
 |---|---|---|---|
 | `PLAYLISTS` | 内置播放列表（JSON 数组，每项含 `name`/`url`） | 空（内置列表为空） | `-e PLAYLISTS='[{"name":"CCTV","url":"https://example.com/cctv.m3u"}]'` |
 | `PORT` | 容器内监听端口（需与端口映射右侧一致） | `19890` | `-e PORT=3000` |
-| `UPSTREAM_UA` | 上游请求的 User-Agent；留空则用 APTV 真实 UA | `AptvPlayer` | `-e UPSTREAM_UA="iPhone"` |
+| `UPSTREAM_UA` | 上游请求的 User-Agent；留空则用 APTV 真实 UA | `AptvPlayer/1.5.13` | `-e UPSTREAM_UA="iPhone"` |
 | `ALLOW_PRIVATE_NETWORK` | 是否放行内网/保留地址（关闭 SSRF 防护） | `false` | `-e ALLOW_PRIVATE_NETWORK=true` |
 | `UPSTREAM_TLS_SKIP_VERIFY` | 是否跳过上游 TLS 证书校验（兼容自签名源） | `true` | `-e UPSTREAM_TLS_SKIP_VERIFY=false` |
 | `LOG_LEVEL` | 后端日志级别（越大越安静）：debug/info/warn/error/off | `info` | `-e LOG_LEVEL=warn` |
 
-> 说明：`UPSTREAM_UA` 不设置时默认使用 APTV 播放器真实 UA `AptvPlayer`（部分直播源仅放行 APTV）；若某些源要求 `okhttp`/`OTT`/`iPhone` 等，用该变量覆盖即可。
+> 说明：`UPSTREAM_UA` 不设置时默认使用 APTV 播放器真实 UA `AptvPlayer/1.5.13`（部分直播源仅放行 APTV）；若某些源要求 `okhttp`/`OTT`/`iPhone` 等，用该变量覆盖即可。
 
 ## 使用方法
 
