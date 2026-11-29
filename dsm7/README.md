@@ -1,0 +1,47 @@
+# 群晖 DSM7 套件打包（IPTV Live）
+
+把本仓库的 IPTV-live（Go 单静态二进制）打包为 Synology DSM 7 套件（SPK）。构建入口在 CI 工作流 `.github/workflows/docker-build.yml` 的 `build-spk` 作业；也可本地构建。
+
+## 产物
+
+- `iptv-live_x64_<version>.spk`（Intel/AMD x86_64）
+- `iptv-live_arm64_<version>.spk`（ARM64）
+
+## 本地构建
+
+需本机有 `go`：
+
+```bash
+# 在仓库根执行：自动交叉编译 x64/arm64 并打包（版本默认取 git describe，也可显式指定）
+./dsm7/build-all.sh . 1.5.13
+# 产物在 dsm7/ 目录
+```
+
+仅打包已有二进制：
+
+```bash
+./dsm7/build-spk.sh <version> <x64|arm64> <binary_path>
+```
+
+## 安装与配置
+
+1. DSM 套件中心 → 手动安装 → 选择对应架构 SPK
+2. 安装后访问 `http://<NAS-IP>:19890`
+3. 配置：编辑 `/var/packages/iptv-live/var/config/iptv-live.env`（PORT / PLAYLISTS / UPSTREAM_UA / ALLOW_PRIVATE_NETWORK / UPSTREAM_TLS_SKIP_VERIFY / LOG_LEVEL），在套件中心停止/启动生效
+4. 日志：`/var/packages/iptv-live/var/iptv-live.log`
+
+## 结构
+
+```
+dsm7/
+├── build-spk.sh        # 组装单个 SPK（INFO + package.tgz + scripts + conf + ui + icons）
+├── build-all.sh        # 交叉编译 x64/arm64 二进制 + 打包
+├── scripts/            # service-setup / start-stop-status / 安装器 / 生命周期钩子
+├── conf/               # privilege / resource
+├── config/iptv-live.env# 默认配置（安装时同步到 var/config）
+├── ui/                 # DSM 应用入口 + 图标
+├── icons/              # 套件中心图标
+└── WIZARD_UIFILES/     # 卸载向导
+```
+
+> 图标为占位，可替换 `ui/images/*` 与 `icons/*` 同名文件。

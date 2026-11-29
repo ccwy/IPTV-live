@@ -1,0 +1,13 @@
+{
+    ".url": {
+        "SYNO.SDS.IptvLive.Application": {
+            "title": "IPTV Live",
+            "desc": "IPTV Live 网页电视播放器",
+            "icon": "images/iptv-live-{0}.png",
+            "type": "url",
+            "protocol": "http",
+            "port": "19890",
+            "allUsers": true
+        }
+    }
+}

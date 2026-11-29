@@ -89,9 +89,64 @@ jobs:
           path: ${{ env.IMAGE_NAME }}-${{ matrix.arch }}*.tar
           retention-days: 1
 
+  build-spk:
+    name: 📦 群晖 SPK (${{ matrix.spkarch }})
+    runs-on: ubuntu-24.04
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - spkarch: x64
+            goarch: amd64
+          - spkarch: arm64
+            goarch: arm64
+
+    steps:
+      - name: 📥 检出代码
+        uses: actions/checkout@v7
+
+      - name: 🔍 解析版本号
+        id: version
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF#refs/tags/}"; VER="${VER#v}"
+          else
+            VER=$(echo "$COMMIT_MSG" | grep -oiE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1 || true)
+            if [ -z "$VER" ]; then VER="$(git rev-parse --short HEAD)"; fi
+          fi
+          echo "tag=$VER" >> "$GITHUB_OUTPUT"
+          echo "群晖包版本号: $VER"
+
+      - name: 🔧 设置 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: 🏗️ 编译 linux/${{ matrix.goarch }} 二进制
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=${{ matrix.goarch }} \
+            go build -trimpath -ldflags "-s -w" -o "$RUNNER_TEMP/iptv-live" .
+          file "$RUNNER_TEMP/iptv-live"
+
+      - name: 📦 打包群晖 SPK
+        run: |
+          chmod +x dsm7/build-spk.sh
+          ./dsm7/build-spk.sh "${{ steps.version.outputs.tag }}" "${{ matrix.spkarch }}" "$RUNNER_TEMP/iptv-live"
+          ls -la dsm7/*.spk
+
+      - name: 📦 上传 SPK 产物
+        uses: actions/upload-artifact@v7
+        with:
+          name: iptv-live-spk-${{ matrix.spkarch }}
+          path: dsm7/*.spk
+          retention-days: 1
+
   release:
     name: 🚀 发布到 Release
-    needs: build
+    needs: [build, build-spk]
     if: needs.build.outputs.has_version == 'true'
     runs-on: ubuntu-latest
 
@@ -117,8 +172,14 @@ jobs:
             2. 加载镜像：`docker load -i iptv-live-amd64-${{ needs.build.outputs.tag }}.tar`
             3. 运行容器：`docker run -d -p 8883:19890 iptv-live:latest`
             4. 访问 http://localhost:8883 即可观看
+
+            ## 群晖 DSM7 套件（SPK）
+            - `iptv-live_x64_${{ needs.build.outputs.tag }}.spk` — x86_64 机型
+            - `iptv-live_arm64_${{ needs.build.outputs.tag }}.spk` — ARM64 机型
+            - 安装：DSM 套件中心 → 手动安装 → 上传对应 SPK，访问 http://<NAS-IP>:19890
           files: |
             iptv-live-amd64-*.tar
             iptv-live-arm64-*.tar
+            *.spk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
