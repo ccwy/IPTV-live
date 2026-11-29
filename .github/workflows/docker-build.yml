@@ -121,6 +121,13 @@ jobs:
           mv "${{ env.IMAGE_NAME }}-${{ matrix.arch }}.tar" "${{ env.IMAGE_NAME }}-${{ matrix.arch }}-${{ needs.prepare.outputs.tag }}.tar"
           echo "✅ 已重命名: ${{ env.IMAGE_NAME }}-${{ matrix.arch }}-${{ needs.prepare.outputs.tag }}.tar"
 
+      - name: 📦 上传构建产物（可下载，用于测试）
+        uses: actions/upload-artifact@v7
+        with:
+          name: iptv-live-docker-${{ matrix.arch }}
+          path: ${{ env.IMAGE_NAME }}-${{ matrix.arch }}*.tar
+          retention-days: 7
+
       # 构建完成 → 立即把本架构镜像追加进 Release（不带 body，正文沿用 prepare 创建时的内容）
       - name: 🚀 立即发布 ${{ matrix.arch }} 镜像到 Release
         if: needs.prepare.outputs.has_version == 'true'
@@ -170,6 +177,13 @@ jobs:
           chmod +x dsm7/build-spk.sh
           ./dsm7/build-spk.sh "$SPK_VER" "${{ matrix.spkarch }}" "$RUNNER_TEMP/iptv-live"
           ls -la dsm7/*.spk
+
+      - name: 📦 上传构建产物（可下载，用于测试）
+        uses: actions/upload-artifact@v7
+        with:
+          name: iptv-live-spk-${{ matrix.spkarch }}
+          path: dsm7/*.spk
+          retention-days: 7
 
       # 构建完成 → 立即把本架构 SPK 追加进 Release（不带 body，正文沿用 prepare 创建时的内容）
       - name: 🚀 立即发布 ${{ matrix.spkarch }} SPK 到 Release
