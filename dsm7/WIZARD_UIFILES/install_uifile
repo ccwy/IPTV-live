@@ -1,0 +1,13 @@
+[{
+  "step_title": "IPTV Live 设置",
+  "items": [{
+    "type": "textfield",
+    "desc": "默认播放列表 URL（可选）。留空则安装后在网页右上角输入框添加即可。多个源请用英文逗号分隔。",
+    "subitems": [{
+      "key": "wizard_playlists",
+      "desc": "播放列表 URL",
+      "defaultValue": "",
+      "validator": {"allowBlank": true}
+    }]
+  }]
+}]

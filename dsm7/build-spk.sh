@@ -123,8 +123,8 @@ cp "$REPO_ROOT/conf/privilege" "$WORK_DIR/conf/privilege"
 cp "$REPO_ROOT/conf/resource" "$WORK_DIR/conf/resource"
 chmod 755 "$WORK_DIR/conf/"*
 
-cp "$REPO_ROOT/WIZARD_UIFILES/uninstall_uifile" "$WORK_DIR/WIZARD_UIFILES/uninstall_uifile"
-chmod 755 "$WORK_DIR/WIZARD_UIFILES/uninstall_uifile"
+cp "$REPO_ROOT/WIZARD_UIFILES/"* "$WORK_DIR/WIZARD_UIFILES/"
+chmod 755 "$WORK_DIR/WIZARD_UIFILES/"*
 
 cp "$REPO_ROOT/icons/PACKAGE_ICON.PNG" "$WORK_DIR/PACKAGE_ICON.PNG"
 cp "$REPO_ROOT/icons/PACKAGE_ICON_256.PNG" "$WORK_DIR/PACKAGE_ICON_256.PNG"
