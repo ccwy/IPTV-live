@@ -10,19 +10,6 @@
         "type": "textfield",
         "subitems": [
           {
-            "key": "wizard_url_1",
-            "desc": "源1 URL（可选）",
-            "defaultValue": "",
-            "validator": {
-              "allowBlank": true
-            }
-          }
-        ]
-      },
-      {
-        "type": "textfield",
-        "subitems": [
-          {
             "key": "wizard_name_1",
             "desc": "源1 显示名称（可选，留空取文件名）",
             "defaultValue": "",
@@ -36,8 +23,8 @@
         "type": "textfield",
         "subitems": [
           {
-            "key": "wizard_url_2",
-            "desc": "源2 URL（可选）",
+            "key": "wizard_url_1",
+            "desc": "源1 URL（可选）",
             "defaultValue": "",
             "validator": {
               "allowBlank": true
@@ -62,8 +49,8 @@
         "type": "textfield",
         "subitems": [
           {
-            "key": "wizard_url_3",
-            "desc": "源3 URL（可选）",
+            "key": "wizard_url_2",
+            "desc": "源2 URL（可选）",
             "defaultValue": "",
             "validator": {
               "allowBlank": true
@@ -88,8 +75,8 @@
         "type": "textfield",
         "subitems": [
           {
-            "key": "wizard_url_4",
-            "desc": "源4 URL（可选）",
+            "key": "wizard_url_3",
+            "desc": "源3 URL（可选）",
             "defaultValue": "",
             "validator": {
               "allowBlank": true
@@ -114,8 +101,8 @@
         "type": "textfield",
         "subitems": [
           {
-            "key": "wizard_url_5",
-            "desc": "源5 URL（可选）",
+            "key": "wizard_url_4",
+            "desc": "源4 URL（可选）",
             "defaultValue": "",
             "validator": {
               "allowBlank": true
@@ -140,8 +127,8 @@
         "type": "textfield",
         "subitems": [
           {
-            "key": "wizard_url_6",
-            "desc": "源6 URL（可选）",
+            "key": "wizard_url_5",
+            "desc": "源5 URL（可选）",
             "defaultValue": "",
             "validator": {
               "allowBlank": true
@@ -155,6 +142,19 @@
           {
             "key": "wizard_name_6",
             "desc": "源6 显示名称（可选，留空取文件名）",
+            "defaultValue": "",
+            "validator": {
+              "allowBlank": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "textfield",
+        "subitems": [
+          {
+            "key": "wizard_url_6",
+            "desc": "源6 URL（可选）",
             "defaultValue": "",
             "validator": {
               "allowBlank": true
