@@ -31,9 +31,9 @@ for ARCH in x64 arm64; do
   echo ""
   echo "=== 编译 $ARCH (GOOS=linux GOARCH=$GOARCH) ==="
   ( cd "$IPTV_SRC" && CGO_ENABLED=0 GOOS=linux GOARCH="$GOARCH" \
-      go build -trimpath -ldflags "-s -w" -o "$WORK/iptv-live-$ARCH" . )
+      go build -trimpath -ldflags "-s -w" -o "$WORK/iptvlive-$ARCH" . )
   echo "=== 打包 $ARCH SPK ==="
-  ( cd "$REPO_ROOT" && ./build-spk.sh "$VERSION" "$ARCH" "$WORK/iptv-live-$ARCH" )
+  ( cd "$REPO_ROOT" && ./build-spk.sh "$VERSION" "$ARCH" "$WORK/iptvlive-$ARCH" )
 done
 
 echo ""

@@ -4,8 +4,8 @@
 
 ## 产物
 
-- `iptv-live_x64_<version>.spk`（Intel/AMD x86_64）
-- `iptv-live_arm64_<version>.spk`（ARM64）
+- `iptvlive_x64_<version>.spk`（Intel/AMD x86_64）
+- `iptvlive_arm64_<version>.spk`（ARM64）
 
 ## 本地构建
 
@@ -27,8 +27,8 @@
 
 1. DSM 套件中心 → 手动安装 → 选择对应架构 SPK
 2. 安装后访问 `http://<NAS-IP>:19890`
-3. 配置：编辑 `/var/packages/iptvlive/var/config/iptv-live.env`（PORT / PLAYLISTS / UPSTREAM_UA / ALLOW_PRIVATE_NETWORK / UPSTREAM_TLS_SKIP_VERIFY / LOG_LEVEL），在套件中心停止/启动生效
-4. 日志：`/var/packages/iptvlive/var/iptv-live.log`
+3. 配置：编辑 `/var/packages/iptvlive/var/config/iptvlive.env`（PORT / PLAYLISTS / UPSTREAM_UA / ALLOW_PRIVATE_NETWORK / UPSTREAM_TLS_SKIP_VERIFY / LOG_LEVEL），在套件中心停止/启动生效
+4. 日志：`/var/packages/iptvlive/var/iptvlive.log`
 
 ## 结构
 
@@ -38,7 +38,7 @@ dsm7/
 ├── build-all.sh        # 交叉编译 x64/arm64 二进制 + 打包
 ├── scripts/            # service-setup / start-stop-status / 安装器 / 生命周期钩子
 ├── conf/               # privilege / resource
-├── config/iptv-live.env# 默认配置（安装时同步到 var/config）
+├── config/iptvlive.env# 默认配置（安装时同步到 var/config）
 ├── ui/                 # DSM 应用入口 + 图标
 ├── icons/              # 套件中心图标
 └── WIZARD_UIFILES/     # 卸载向导

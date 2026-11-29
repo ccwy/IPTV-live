@@ -7,17 +7,17 @@ if [ -z "${SYNOPKG_PKGNAME}" ] || [ -z "${SYNOPKG_DSM_VERSION_MAJOR}" ]; then
 fi
 
 PACKAGE_BASE="/var/packages/${SYNOPKG_PKGNAME}/target"
-IPTV_WRAPPER="${PACKAGE_BASE}/bin/start-iptv-live.sh"
+IPTV_WRAPPER="${PACKAGE_BASE}/bin/start-iptvlive.sh"
 SVC_CWD="${SYNOPKG_PKGVAR}"
 
 # start-stop-status redirects stdout/stderr to LOG_FILE
-LOG_FILE="${SYNOPKG_PKGVAR}/iptv-live.log"
+LOG_FILE="${SYNOPKG_PKGVAR}/iptvlive.log"
 
 # Service command has to deliver its pid into PID_FILE
-PID_FILE="${SYNOPKG_PKGVAR}/iptv-live.pid"
+PID_FILE="${SYNOPKG_PKGVAR}/iptvlive.pid"
 
 # 用户可编辑的 env 配置文件（安装时由包内 config/ 同步到 var/config）
-export IPTV_ENV_FILE="${SYNOPKG_PKGVAR}/config/iptv-live.env"
+export IPTV_ENV_FILE="${SYNOPKG_PKGVAR}/config/iptvlive.env"
 
 SERVICE_COMMAND[0]="${IPTV_WRAPPER}"
 

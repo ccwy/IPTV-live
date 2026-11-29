@@ -13,8 +13,13 @@ VERSION="${1:?Usage: build-spk.sh <version> <arch> <binary_path>}"
 ARCH="${2:?arch must be x64 or arm64}"
 BINARY_PATH="${3:?binary_path is required}"
 
-# DSM 版本号必须为「数字点分」（如 1.5.13，允许 2~4 段数字，可带 -构建号）；非法则回退 1.0.0
-if ! echo "$VERSION" | grep -Eq '^[0-9]+(\.[0-9]+){1,3}(-[0-9]+)?$'; then
+# DSM 版本号必须为「数字点分」；规范化为 X.Y.Z（不足补 .0，非法回退 1.0.0，可保留 -构建号）
+_ver="$VERSION"; _build=""
+case "$_ver" in *-[0-9]*) _build="-${_ver##*-}" ;; esac
+_core="${_ver%%-*}"
+if echo "$_core" | grep -Eq '^[0-9]+(\.[0-9]+){0,3}$'; then
+  VERSION=$(printf '%s' "$_core" | awk -F. -v b="$_build" '{printf "%d.%d.%d%s", $1, ($2==""?0:$2), ($3==""?0:$3), b}')
+else
   echo "WARN: 版本号 '$VERSION' 不符合 DSM 数字格式，改用 1.0.0"
   VERSION="1.0.0"
 fi
@@ -23,7 +28,7 @@ PKG_NAME="iptvlive"
 DISPLAY_NAME="IPTV Live"
 DSM_APPNAME="SYNO.SDS.IptvLive.Application"
 WEB_PORT="19890"
-SPK_FILE="iptv-live_${ARCH}_${VERSION}.spk"
+SPK_FILE="iptvlive_${ARCH}_${VERSION}.spk"
 REPO_ROOT="$(cd "$(dirname "$0")" && pwd)"
 
 # ── DSM arch platform codes per architecture ─────────────────────────
@@ -50,29 +55,29 @@ echo "  Binary:  $BINARY_PATH"
 # ── 1. Prepare staging (package.tgz contents: bin/ config/ ui/) ─────
 mkdir -p "$STAGING_DIR/bin" "$STAGING_DIR/config" "$STAGING_DIR/ui/images"
 
-cp "$BINARY_PATH" "$STAGING_DIR/bin/iptv-live"
-chmod 755 "$STAGING_DIR/bin/iptv-live"
+cp "$BINARY_PATH" "$STAGING_DIR/bin/iptvlive"
+chmod 755 "$STAGING_DIR/bin/iptvlive"
 
 # Startup wrapper: loads user-editable env file then execs the binary
-cat > "$STAGING_DIR/bin/start-iptv-live.sh" << 'WRAPEOF'
+cat > "$STAGING_DIR/bin/start-iptvlive.sh" << 'WRAPEOF'
 #!/bin/sh
 # IPTV Live 启动包装：加载用户 env 配置后启动二进制
 BIN_DIR="$(dirname "$0")"
 PKG_VAR="${SYNOPKG_PKGVAR:-/var/packages/iptvlive/var}"
-ENV_FILE="${IPTV_ENV_FILE:-$PKG_VAR/config/iptv-live.env}"
+ENV_FILE="${IPTV_ENV_FILE:-$PKG_VAR/config/iptvlive.env}"
 if [ -f "$ENV_FILE" ]; then
   set -a
   . "$ENV_FILE"
   set +a
 fi
 export PORT="${PORT:-19890}"
-exec "$BIN_DIR/iptv-live"
+exec "$BIN_DIR/iptvlive"
 WRAPEOF
-chmod 755 "$STAGING_DIR/bin/start-iptv-live.sh"
+chmod 755 "$STAGING_DIR/bin/start-iptvlive.sh"
 
 # Default env config (will be synced to var/config by installer)
-cp "$REPO_ROOT/config/iptv-live.env" "$STAGING_DIR/config/iptv-live.env"
-chmod 644 "$STAGING_DIR/config/iptv-live.env"
+cp "$REPO_ROOT/config/iptvlive.env" "$STAGING_DIR/config/iptvlive.env"
+chmod 644 "$STAGING_DIR/config/iptvlive.env"
 
 # UI config + images
 cp "$REPO_ROOT/ui/config" "$STAGING_DIR/ui/config"
