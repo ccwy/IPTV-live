@@ -65,15 +65,15 @@ jobs:
 
             ## 使用方法
             1. 按设备架构下载对应 tar 文件：
-               - `iptv-live-amd64-${{ steps.version.outputs.tag }}.tar` — linux/amd64
-               - `iptv-live-arm64-${{ steps.version.outputs.tag }}.tar` — linux/arm64
-            2. 加载镜像：`docker load -i iptv-live-amd64-${{ steps.version.outputs.tag }}.tar`
+               - `iptv-live_docker_x86_x64_${{ steps.version.outputs.tag }}.tar` — linux/amd64
+               - `iptv-live_docker_arm64_${{ steps.version.outputs.tag }}.tar` — linux/arm64
+            2. 加载镜像：`docker load -i iptv-live_docker_x86_x64_${{ steps.version.outputs.tag }}.tar`
             3. 运行容器：`docker run -d -p 8883:19890 iptv-live:latest`
             4. 访问 http://localhost:8883 即可观看
 
             ## 群晖 DSM7 套件（SPK）
-            - `iptv-live_x64_${{ steps.version.outputs.tag }}.spk` — x86_64 机型
-            - `iptv-live_arm64_${{ steps.version.outputs.tag }}.spk` — ARM64 机型
+            - `iptv-live_dsm7_x86_x64_${{ steps.version.outputs.tag }}.spk` — x86_64 机型
+            - `iptv-live_dsm7_arm64_${{ steps.version.outputs.tag }}.spk` — ARM64 机型
             - 安装：DSM 套件中心 → 手动安装 → 上传对应 SPK，访问 http://<NAS-IP>:19890
 
             > 各构建完成后会陆续上传对应文件到本 Release。
@@ -91,8 +91,10 @@ jobs:
         include:
           - platform: linux/amd64
             arch: amd64
+            archdesc: x86_x64
           - platform: linux/arm64
             arch: arm64
+            archdesc: arm64
 
     steps:
       - name: 📥 检出代码
@@ -118,14 +120,14 @@ jobs:
       - name: 📦 重命名镜像文件（含版本号）
         if: needs.prepare.outputs.has_version == 'true'
         run: |
-          mv "${{ env.IMAGE_NAME }}-${{ matrix.arch }}.tar" "${{ env.IMAGE_NAME }}-${{ matrix.arch }}-${{ needs.prepare.outputs.tag }}.tar"
-          echo "✅ 已重命名: ${{ env.IMAGE_NAME }}-${{ matrix.arch }}-${{ needs.prepare.outputs.tag }}.tar"
+          mv "${{ env.IMAGE_NAME }}-${{ matrix.arch }}.tar" "${{ env.IMAGE_NAME }}_docker_${{ matrix.archdesc }}_${{ needs.prepare.outputs.tag }}.tar"
+          echo "✅ 已重命名: ${{ env.IMAGE_NAME }}_docker_${{ matrix.archdesc }}_${{ needs.prepare.outputs.tag }}.tar"
 
       - name: 📦 上传构建产物（可下载，用于测试）
         uses: actions/upload-artifact@v7
         with:
           name: iptv-live-docker-${{ matrix.arch }}
-          path: ${{ env.IMAGE_NAME }}-${{ matrix.arch }}*.tar
+          path: ${{ env.IMAGE_NAME }}*.tar
           retention-days: 7
 
       # 构建完成 → 立即把本架构镜像追加进 Release（不带 body，正文沿用 prepare 创建时的内容）
@@ -134,7 +136,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
-          files: ${{ env.IMAGE_NAME }}-${{ matrix.arch }}-${{ needs.prepare.outputs.tag }}.tar
+          files: ${{ env.IMAGE_NAME }}_docker_${{ matrix.archdesc }}_${{ needs.prepare.outputs.tag }}.tar
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

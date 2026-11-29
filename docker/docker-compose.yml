@@ -1,7 +1,7 @@
 # IPTV Live - 群晖 Docker Compose 部署配置
 # 使用前请先导入 iptv-live:latest 镜像：
 #   - 图形界面：Container Manager → 映像 → 导入 → 选择下载的 tar 文件
-#   - 命令行：docker load -i iptv-live-amd64-v1.0.0.tar
+#   - 命令行：docker load -i iptv-live_docker_x86_x64_v1.0.0.tar
 version: "3.8"
 
 services:
