@@ -27,8 +27,8 @@
 
 1. DSM 套件中心 → 手动安装 → 选择对应架构 SPK
 2. 安装后访问 `http://<NAS-IP>:19890`
-3. 配置：编辑 `/var/packages/iptv-live/var/config/iptv-live.env`（PORT / PLAYLISTS / UPSTREAM_UA / ALLOW_PRIVATE_NETWORK / UPSTREAM_TLS_SKIP_VERIFY / LOG_LEVEL），在套件中心停止/启动生效
-4. 日志：`/var/packages/iptv-live/var/iptv-live.log`
+3. 配置：编辑 `/var/packages/iptvlive/var/config/iptv-live.env`（PORT / PLAYLISTS / UPSTREAM_UA / ALLOW_PRIVATE_NETWORK / UPSTREAM_TLS_SKIP_VERIFY / LOG_LEVEL），在套件中心停止/启动生效
+4. 日志：`/var/packages/iptvlive/var/iptv-live.log`
 
 ## 结构
 
