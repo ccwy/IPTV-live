@@ -31,18 +31,18 @@
 ### 本地构建运行
 
 ```bash
-docker build -t iptv-live -f docker/Dockerfile .
-docker run -d -p 8883:19890 iptv-live
+docker build -t iptvlive -f docker/Dockerfile .
+docker run -d -p 8883:19890 iptvlive
 ```
 
 ### 从 Release 下载镜像运行
 
-1. 进入仓库 **Releases** 页面，按设备架构下载对应 tar 文件（如 `iptv-live-amd64-v1.0.0.tar` / `iptv-live-arm64-v1.0.0.tar`，无需登录 GitHub）
+1. 进入仓库 **Releases** 页面，按设备架构下载对应 tar 文件（如 `iptvlive-amd64-v1.0.0.tar` / `iptvlive-arm64-v1.0.0.tar`，无需登录 GitHub）
 2. 加载并运行：
 
 ```bash
-docker load -i iptv-live-amd64-v1.0.0.tar
-docker run -d -p 8883:19890 iptv-live:latest
+docker load -i iptvlive-amd64-v1.0.0.tar
+docker run -d -p 8883:19890 iptvlive:latest
 ```
 
 启动后访问 http://localhost:19890 即可观看。
@@ -50,7 +50,7 @@ docker run -d -p 8883:19890 iptv-live:latest
 自定义端口（容器内 `PORT` 环境变量）：
 
 ```bash
-docker run -d -p 3000:3000 -e PORT=3000 iptv-live:latest
+docker run -d -p 3000:3000 -e PORT=3000 iptvlive:latest
 ```
 
 > 推送 `v*` 标签，或 push 到 main/master 且 commit message 含 `v*.*.*` 格式版本号时，GitHub Actions 会自动构建 `linux/amd64` + `linux/arm64` Docker 镜像并发布到 GitHub Release（不推送任何镜像仓库）；普通 push 不含版本号时仅构建不发布。
@@ -64,18 +64,18 @@ docker run -d -p 3000:3000 -e PORT=3000 iptv-live:latest
 先从仓库 **Releases** 页面下载对应架构的 tar 文件，再通过以下任一方式导入镜像：
 
 - **图形界面**：Container Manager → 映像 → 导入 → 选择下载的 tar 文件
-- **SSH 命令行**：`docker load -i iptv-live-amd64-v1.0.0.tar`
+- **SSH 命令行**：`docker load -i iptvlive-amd64-v1.0.0.tar`
 
 **方式一：Container Manager 图形界面**
 
 1. 打开 Container Manager → 项目 → 新增
-2. 填写项目名称（如 `iptv-live`），路径保持默认
+2. 填写项目名称（如 `iptvlive`），路径保持默认
 3. 在「创建」步骤选择「粘贴 docker-compose.yml 内容」，粘贴下方完整内容
 4. 点击「下一步」→「完成」，容器将自动创建并启动
 
 **方式二：SSH 命令行**
 
-将 [docker-compose.yml](docker/docker-compose.yml) 上传到 NAS 任意目录（如 `/volume1/docker/iptv-live/`），在该目录执行：
+将 [docker-compose.yml](docker/docker-compose.yml) 上传到 NAS 任意目录（如 `/volume1/docker/iptvlive/`），在该目录执行：
 
 ```bash
 docker compose up -d
@@ -87,9 +87,9 @@ docker compose up -d
 version: "3.8"
 
 services:
-  iptv-live:
-    image: iptv-live:latest          # 本地导入的镜像名，无需从远程仓库拉取
-    container_name: iptv-live
+  iptvlive:
+    image: iptvlive:latest          # 本地导入的镜像名，无需从远程仓库拉取
+    container_name: iptvlive
     ports:
       - "8883:19890"                  # 左侧为 NAS 访问端口，可按需修改
     environment:
@@ -131,7 +131,7 @@ services:
 ```bash
 docker run -d -p 8883:19890 \
   -e PLAYLISTS='[{"name":"IPTV-Global","url":"https://iptv-org.github.io/iptv/index.m3u"},{"name":"CCTV","url":"https://example.com/cctv.m3u"},{"name":"港澳台","url":"https://example.com/hk-mo-tw.m3u"}]' \
-  iptv-live:latest
+  iptvlive:latest
 ```
 
 Windows 命令行下引号转义较繁琐，推荐使用 `--env-file`。创建 `playlist.env` 文件：
@@ -141,7 +141,7 @@ PLAYLISTS=[{"name":"CCTV","url":"https://example.com/cctv.m3u"},{"name":"港澳�
 ```
 
 ```bash
-docker run -d -p 19890:19890 --env-file playlist.env iptv-live:latest
+docker run -d -p 19890:19890 --env-file playlist.env iptvlive:latest
 ```
 
 说明：
@@ -179,7 +179,7 @@ docker run -d -p 19890:19890 --env-file playlist.env iptv-live:latest
 
 - 本地构建：`./dsm7/build-all.sh . 1.5.13`（产物在 `dsm7/*.spk`）
 - 安装：DSM 套件中心 → 手动安装 → 上传对应架构 SPK，访问 `http://<NAS-IP>:19890`
-- 配置：`/var/packages/iptvlive/var/config/iptv-live.env`
+- 配置：`/var/packages/iptvlive/var/config/iptvlive.env`
 - 详见 [dsm7/README.md](dsm7/README.md)
 
 ## 技术栈
