@@ -35,10 +35,10 @@ var allowPrivateNetwork = envBool("ALLOW_PRIVATE_NETWORK", false)
 // 设环境变量 UPSTREAM_TLS_SKIP_VERIFY=false 可开启严格证书校验
 var upstreamInsecureSkipVerify = envBool("UPSTREAM_TLS_SKIP_VERIFY", true)
 
-// 上游请求 User-Agent：默认使用 APTV 播放器真实 UA（AptvPlayer；
+// 上游请求 User-Agent：默认使用 APTV 播放器真实 UA（AptvPlayer/1.5.13；
 // 官方 APTV 列表即以此为 http-user-agent，部分直播源仅放行 APTV）。
 // 可通过环境变量 UPSTREAM_UA 覆盖；留空则回退到 APTV 默认 UA。
-const defaultUpstreamUA = "AptvPlayer"
+const defaultUpstreamUA = "AptvPlayer/1.5.13"
 
 var upstreamUserAgent = func() string {
 	if v := strings.TrimSpace(os.Getenv("UPSTREAM_UA")); v != "" {
@@ -331,7 +331,7 @@ func buildForwardHeaders(r *http.Request) http.Header {
 			forwardHeaders.Set(name, v)
 		}
 	}
-	// 上游 UA：默认 APTV 真实 UA（AptvPlayer），可用环境变量 UPSTREAM_UA 覆盖
+	// 上游 UA：默认 APTV 真实 UA（AptvPlayer/1.5.13），可用环境变量 UPSTREAM_UA 覆盖
 	forwardHeaders.Set("User-Agent", upstreamUserAgent)
 	return forwardHeaders
 }
