@@ -19,8 +19,8 @@ ENV PLAYLISTS=
 ENV UPSTREAM_UA=""
 # 日志级别：debug/info/warn/error/off，默认 info（避免逐请求日志堆积）
 ENV LOG_LEVEL=""
-# 访问密码（可选）：仅对自定义源/本地上传生效，内置(预置)源无需密码；留空则不校验
-ENV ACCESS_PASSWORD=""
+# 资源加载密码（可选）：仅对自定义源/本地上传生效，内置(预置)源无需密码；留空则不校验
+ENV LOAD_PASSWORD=""
 
 # 暴露端口（支持 PORT 环境变量覆盖，默认 19890）
 EXPOSE 19890

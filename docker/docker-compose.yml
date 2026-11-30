@@ -30,9 +30,9 @@ services:
       # 日志级别：debug / info / warn / error / off（越大越安静），默认 info。
       # info 不打印逐请求日志，避免长时间播放导致容器日志无限累积；排查问题时用 debug。
       # LOG_LEVEL: "info"
-      # 访问密码（可选）：仅对“网页输入的自定义源”和“本地文件上传”生效，内置(预置)源无需密码；留空不校验。
-      # 用于防止服务被当作开放代理滥用；可用 -e ACCESS_PASSWORD=... 或此处取消注释设置。
-      # ACCESS_PASSWORD: "your-password"
+      # 资源加载密码（可选）：仅对“网页输入的自定义源”和“本地文件上传”生效，内置(预置)源无需密码；留空不校验。
+      # 用于防止服务被当作开放代理滥用；可用 -e LOAD_PASSWORD=... 或此处取消注释设置。
+      # LOAD_PASSWORD: "your-password"
     restart: unless-stopped
     # 网络模式：bridge（桥接），容器通过端口映射对外提供服务
     network_mode: bridge

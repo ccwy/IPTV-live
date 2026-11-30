@@ -104,7 +104,7 @@ services:
       # UPSTREAM_UA: "AptvPlayer/1.5.13"
       # 日志级别：debug / info / warn / error / off（越大越安静），默认 info（不打印逐请求日志）
       # LOG_LEVEL: "info"
-      # ACCESS_PASSWORD: "your-password"   # 访问密码（可选），留空不校验
+      # LOAD_PASSWORD: "your-password"   # 资源加载密码（可选），留空不校验
     restart: unless-stopped
     network_mode: bridge             # 网络模式：bridge（桥接），容器通过端口映射对外提供服务
 ```
@@ -163,7 +163,7 @@ docker run -d -p 19890:19890 --env-file playlist.env iptvlive:latest
 | `ALLOW_PRIVATE_NETWORK` | 是否放行内网/保留地址（关闭 SSRF 防护） | `false` | `-e ALLOW_PRIVATE_NETWORK=true` |
 | `UPSTREAM_TLS_SKIP_VERIFY` | 是否跳过上游 TLS 证书校验（兼容自签名源） | `true` | `-e UPSTREAM_TLS_SKIP_VERIFY=false` |
 | `LOG_LEVEL` | 后端日志级别（越大越安静）：debug/info/warn/error/off | `info` | `-e LOG_LEVEL=warn` |
-| `ACCESS_PASSWORD` | 访问密码：仅对“网页输入的自定义源”和“本地文件上传”生效，预置(内置)源无需密码；留空不校验。用于防止代理被滥用 | 空 | `-e ACCESS_PASSWORD=your-pass` |
+| `LOAD_PASSWORD` | 资源加载密码：仅对“网页输入的自定义源”和“本地文件上传”生效，预置(内置)源无需密码；留空不校验。用于防止代理被滥用 | 空 | `-e LOAD_PASSWORD=your-pass` |
 
 > 说明：`UPSTREAM_UA` 不设置时默认使用 APTV 播放器真实 UA `AptvPlayer/1.5.13`（部分直播源仅放行 APTV）；若某些源要求 `okhttp`/`OTT`/`iPhone` 等，用该变量覆盖即可。
 
