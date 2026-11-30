@@ -2,7 +2,11 @@ package main
 
 import (
 	"bytes"
+	"crypto/rand"
+	"crypto/subtle"
 	"crypto/tls"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -46,6 +50,162 @@ var upstreamUserAgent = func() string {
 	}
 	return defaultUpstreamUA
 }()
+
+// 访问密码仅存于服务端，绝不回传前端。设置后，加载播放列表/添加源需先 POST /login 用密码
+// 换取短期会话令牌（token），后续请求携带令牌即可；令牌非密码、可过期，泄露危害有限。
+// 为空则不校验。密码经环境变量 ACCESS_PASSWORD 设置。
+var accessPassword = strings.TrimSpace(os.Getenv("ACCESS_PASSWORD"))
+
+const sessionTTL = 24 * time.Hour
+
+var (
+	sessionMu sync.Mutex
+	sessions  = map[string]time.Time{} // token -> 过期时间
+)
+
+func sessionValid(tok string) bool {
+	if tok == "" {
+		return false
+	}
+	sessionMu.Lock()
+	defer sessionMu.Unlock()
+	exp, ok := sessions[tok]
+	if !ok {
+		return false
+	}
+	if time.Now().After(exp) {
+		delete(sessions, tok)
+		return false
+	}
+	return true
+}
+
+func addSession() string {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return ""
+	}
+	tok := hex.EncodeToString(b)
+	sessionMu.Lock()
+	sessions[tok] = time.Now().Add(sessionTTL)
+	sessionMu.Unlock()
+	return tok
+}
+
+// ===== /login 防爆破：全局滑动窗口 =====
+// 采用进程级全局计数（不依赖客户端 IP，无法靠伪造 X-Forwarded-For 绕过）。
+// 规则：10 分钟内累计输错达 10 次 → 锁定 10 分钟，期间任何登录尝试（含正确密码）一律拒绝；
+// 成功登录清零。权衡：全局锁定意味着恶意试探也可能短时锁定所有人，对个人服务可接受。
+const (
+	loginMaxFailures  = 10
+	loginFailWindow   = 10 * time.Minute
+	loginLockDuration = 10 * time.Minute
+)
+
+var (
+	loginMu          sync.Mutex
+	loginFailures    int
+	loginWindowStart time.Time
+	loginLockedUntil time.Time
+)
+
+func loginLockRemaining() time.Duration {
+	loginMu.Lock()
+	defer loginMu.Unlock()
+	if time.Now().Before(loginLockedUntil) {
+		return time.Until(loginLockedUntil)
+	}
+	return 0
+}
+
+func loginRecordFailure() {
+	loginMu.Lock()
+	defer loginMu.Unlock()
+	now := time.Now()
+	if loginWindowStart.IsZero() || now.Sub(loginWindowStart) > loginFailWindow {
+		loginWindowStart = now
+		loginFailures = 0
+	}
+	loginFailures++
+	if loginFailures >= loginMaxFailures {
+		loginLockedUntil = now.Add(loginLockDuration)
+		loginFailures = 0
+		loginWindowStart = time.Time{}
+	}
+}
+
+func loginReset() {
+	loginMu.Lock()
+	defer loginMu.Unlock()
+	loginFailures = 0
+	loginWindowStart = time.Time{}
+}
+
+// checkAccess 校验会话令牌（用于 /proxy、/playlist、/rewrite）。accessPassword 为空表示未启用。
+func checkAccess(w http.ResponseWriter, r *http.Request) bool {
+	if accessPassword == "" {
+		return true
+	}
+	if sessionValid(r.Header.Get("X-Access-Token")) {
+		return true
+	}
+	sendJSON(w, http.StatusUnauthorized, map[string]string{
+		"error": "需要访问密码：请先在页面侧栏输入密码并验证",
+	})
+	return false
+}
+
+// handleLogin 用访问密码换取会话令牌。密码只在此接口出现一次（建议经 HTTPS），且不写日志。
+func handleLogin(w http.ResponseWriter, r *http.Request) {
+	rec := &responseRecorder{ResponseWriter: w}
+	if r.Method != http.MethodPost {
+		rec.Header().Set("Allow", "POST")
+		sendJSON(rec, http.StatusMethodNotAllowed, map[string]string{"error": "仅支持 POST 方法"})
+		return
+	}
+	if accessPassword == "" {
+		sendJSON(rec, http.StatusOK, map[string]any{"authRequired": false})
+		return
+	}
+	// 锁定检查：锁定期间一律拒绝（含正确密码）
+	if rem := loginLockRemaining(); rem > 0 {
+		mins := int(rem.Minutes()) + 1
+		rec.Header().Set("Retry-After", strconv.Itoa(int(rem.Seconds())))
+		sendJSON(rec, http.StatusTooManyRequests, map[string]string{
+			"error": fmt.Sprintf("密码错误次数过多，已锁定，请约 %d 分钟后再试", mins),
+		})
+		return
+	}
+	var body struct {
+		Password string `json:"password"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&body); err != nil {
+		sendJSON(rec, http.StatusBadRequest, map[string]string{"error": "请求格式错误"})
+		return
+	}
+	if subtle.ConstantTimeCompare([]byte(body.Password), []byte(accessPassword)) != 1 {
+		time.Sleep(500 * time.Millisecond) // 减缓暴力猜测
+		logWarnf("[LOGIN] 密码错误 client=%s", r.RemoteAddr)
+		loginRecordFailure()
+		if rem := loginLockRemaining(); rem > 0 {
+			mins := int(rem.Minutes()) + 1
+			rec.Header().Set("Retry-After", strconv.Itoa(int(rem.Seconds())))
+			sendJSON(rec, http.StatusTooManyRequests, map[string]string{
+				"error": fmt.Sprintf("错误次数达上限，已锁定，请约 %d 分钟后再试", mins),
+			})
+			return
+		}
+		sendJSON(rec, http.StatusUnauthorized, map[string]string{"error": "密码错误"})
+		return
+	}
+	loginReset()
+	tok := addSession()
+	if tok == "" {
+		sendJSON(rec, http.StatusInternalServerError, map[string]string{"error": "会话创建失败"})
+		return
+	}
+	sendJSON(rec, http.StatusOK, map[string]any{"token": tok})
+}
 
 // m3u8 响应体最大字节数（防止恶意上游返回超大内容导致内存耗尽）
 const maxM3U8Bytes = 10 * 1024 * 1024
@@ -173,6 +333,10 @@ func (c *captureWriter) Flush() {}
 func handleProxy(w http.ResponseWriter, r *http.Request) {
 	rec := &responseRecorder{ResponseWriter: w}
 
+	if !checkAccess(rec, r) {
+		return
+	}
+
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		rec.Header().Set("Allow", "GET, HEAD")
 		logWarnf("[PROXY] 405 方法不允许 /proxy method=%s", r.Method)
@@ -192,11 +356,53 @@ func handleProxy(w http.ResponseWriter, r *http.Request) {
 	proxyByTargetUrl(rec, r, targetUrlStr)
 }
 
+// 本地文件重写：接收客户端上传的 m3u/m3u8 文本，重写其中的 URL 为 /stream 加密令牌后返回。
+// 需通过访问密码校验；不含任何上游请求（只是文本变换），因此无 SSRF 风险。
+func handleRewrite(w http.ResponseWriter, r *http.Request) {
+	rec := &responseRecorder{ResponseWriter: w}
+
+	if !checkAccess(rec, r) {
+		return
+	}
+	if r.Method != http.MethodPost {
+		rec.Header().Set("Allow", "POST")
+		sendJSON(rec, http.StatusMethodNotAllowed, map[string]string{"error": "仅支持 POST 方法"})
+		return
+	}
+
+	body, err := io.ReadAll(io.LimitReader(r.Body, maxM3U8Bytes+1))
+	if err != nil {
+		sendJSON(rec, http.StatusBadRequest, map[string]string{"error": "读取内容失败"})
+		return
+	}
+	if len(body) > maxM3U8Bytes {
+		sendJSON(rec, http.StatusRequestEntityTooLarge, map[string]string{"error": "内容过大，已拒绝处理"})
+		return
+	}
+	body = bytes.TrimPrefix(body, []byte{0xEF, 0xBB, 0xBF})
+	text := string(body)
+	if !looksLikeM3U8(text) {
+		sendJSON(rec, http.StatusBadRequest, map[string]string{"error": "内容不是有效的 m3u/m3u8 播放列表"})
+		return
+	}
+
+	// 本地文件无来源 URL，base 传空；清单内一般为绝对 URL，可正常重写为 /stream 令牌
+	rewritten := rewriteM3U8(text, "")
+
+	setCorsHeaders(rec)
+	rec.Header().Set("Content-Type", "application/vnd.apple.mpegurl; charset=utf-8")
+	rec.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
+	rec.Header().Set("Content-Length", strconv.Itoa(len(rewritten)))
+	rec.WriteHeader(http.StatusOK)
+	_, _ = rec.Write([]byte(rewritten))
+}
+
 // 内置播放列表代理：通过 id 索引查找服务端配置的播放列表 URL，代理请求
 // 客户端只需传 id 参数，真实 URL 永不离开服务端，防止源地址明文暴露
 func handleBuiltinPlaylist(w http.ResponseWriter, r *http.Request) {
 	rec := &responseRecorder{ResponseWriter: w}
 
+	// 内置(预置)播放列表为公开内容，无需访问密码校验
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		rec.Header().Set("Allow", "GET, HEAD")
 		logWarnf("[PROXY] 405 方法不允许 /playlist method=%s", r.Method)

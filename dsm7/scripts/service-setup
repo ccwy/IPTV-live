@@ -80,4 +80,14 @@ service_postinst ()
         printf "PLAYLISTS='%s'\n" "$_json" >> "$_envf"
         install_log "service_postinst: 已写入 $_i 个默认源: $_json"
     fi
+
+    # 访问密码（可选）：留空则不写入（即不校验）
+    _pw="${wizard_access_password:-}"
+    _pw=$(printf '%s' "$_pw" | tr -d '\t\r\n')
+    if [ -n "$_pw" ]; then
+        _pw_esc=$(printf '%s' "$_pw" | sed "s/'/'\\\\''/g")
+        sed -i '/^[[:space:]]*ACCESS_PASSWORD=/d' "$_envf"
+        printf "ACCESS_PASSWORD='%s'\n" "$_pw_esc" >> "$_envf"
+        install_log "service_postinst: 已写入访问密码(ACCESS_PASSWORD)"
+    fi
 }
