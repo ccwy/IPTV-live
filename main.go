@@ -118,12 +118,18 @@ func routeHandler(w http.ResponseWriter, r *http.Request) {
 	case "/stream":
 		// 加密流代理：通过 AES 加密参数 s 传递目标 URL，真实地址不暴露给客户端
 		handleStream(w, r)
+	case "/login":
+		// 用访问密码换取短期会话令牌（仅此处接收密码，且不回显、不写日志）
+		handleLogin(w, r)
 	case "/proxy":
 		// 代理处理（通用代理，需显式传 url 参数）
 		handleProxy(w, r)
 	case "/playlist":
 		// 内置播放列表代理：按 id 解析服务端配置的 URL，URL 不暴露给客户端
 		handleBuiltinPlaylist(w, r)
+	case "/rewrite":
+		// 本地文件上传：把客户端提供的 m3u 内容重写为 /stream 加密令牌（需访问密码）
+		handleRewrite(w, r)
 	case "/config":
 		// 返回播放列表信息，仅含 id 和 name，不含 url（防止源地址明文暴露）
 		safePlaylists := make([]map[string]any, len(builtinPlaylists))
@@ -131,7 +137,8 @@ func routeHandler(w http.ResponseWriter, r *http.Request) {
 			safePlaylists[i] = map[string]any{"id": i, "name": p.Name}
 		}
 		sendJSON(w, http.StatusOK, map[string]any{
-			"playlists": safePlaylists,
+			"playlists":    safePlaylists,
+			"authRequired": accessPassword != "", // 是否启用了访问密码（决定前端是否显示密码框）
 		})
 	case "/health":
 		// 健康检查端点（供外部探测，如编排平台或 docker healthcheck）

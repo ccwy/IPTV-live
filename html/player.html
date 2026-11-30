@@ -36,14 +36,15 @@ body {
 #toggle-sidebar:hover { background: rgba(255,255,255,.1); color: #fff; }
 .sidebar-section { padding: 10px 12px; border-bottom: 1px solid rgba(15,52,96,.5); }
 .url-row { display: flex; gap: 6px; align-items: stretch; }
+#pw-row { margin-top: 8px; } /* URL 行与密码行之间留一点间距 */
 /* URL 行输入框：覆盖 .sidebar-section input[type=text] 的通用样式（宽度/内边距/底部外边距），
    与“加载”按钮统一为同高 34px，避免按钮显得比输入框大 */
-.sidebar-section .url-row input[type="text"] {
+.sidebar-section .url-row input[type="text"], .sidebar-section .url-row input[type="password"] {
   flex: 1; min-width: 0; width: auto; height: 34px; margin-bottom: 0;
   padding: 0 10px; background: #1a1a2e; border: 1px solid #0f3460;
   border-radius: 6px; color: #e0e0e0; font-size: 13px; outline: none;
 }
-.sidebar-section .url-row input[type="text"]:focus { border-color: #e94560; }
+.sidebar-section .url-row input[type="text"]:focus, .sidebar-section .url-row input[type="password"]:focus { border-color: #e94560; }
 /* “加载”按钮：与输入框等高、同字号 */
 .url-row .btn {
   height: 34px; padding: 0 14px; font-size: 13px; line-height: 1;
@@ -80,11 +81,11 @@ body {
   color: #7a7a9a; cursor: pointer; vertical-align: middle;
 }
 .playlist-del:hover { background: #e94560; border-color: #e94560; color: #fff; }
-.sidebar-section input[type="text"], .sidebar-section select {
+.sidebar-section input[type="text"], .sidebar-section input[type="password"], .sidebar-section select {
   width: 100%; padding: clamp(5px, 1.5vw, 8px) clamp(6px, 2vw, 10px); background: #1a1a2e; border: 1px solid #0f3460;
   border-radius: 6px; color: #e0e0e0; font-size: clamp(11px, 1.8vw, 13px); outline: none; margin-bottom: 8px;
 }
-.sidebar-section input[type="text"]:focus, .sidebar-section select:focus { border-color: #e94560; }
+.sidebar-section input[type="text"]:focus, .sidebar-section input[type="password"]:focus, .sidebar-section select:focus { border-color: #e94560; }
 .sidebar-section select option { background: #1a1a2e; }
 #channel-count { padding: 8px 12px; font-size: 12px; color: #7a7a9a; border-bottom: 1px solid rgba(15,52,96,.5); }
 #channel-count .playlist-name { color: #a0c0e0; }
@@ -179,7 +180,7 @@ body {
   .btn { padding: 4px 10px; font-size: 12px; }
   .playlist-btn { padding: 3px 8px; font-size: 11px; }
   .file-label { padding: 5px; font-size: 11px; }
-  .sidebar-section input[type="text"], .sidebar-section select { padding: 6px 8px; font-size: 12px; }
+  .sidebar-section input[type="text"], .sidebar-section input[type="password"], .sidebar-section select { padding: 6px 8px; font-size: 12px; }
   /* 播放列表胶囊按钮确保可换行 */
   .playlists .playlists-list { flex-wrap: wrap; }
   /* 播放器控制条触摸友好：增大按钮触摸区域(约44px)，aspect 按钮更醒目易发现 */
@@ -199,8 +200,11 @@ body {
   </div>
   <div class="sidebar-section">
     <div id="playlists" class="playlists" hidden></div>
-    <div class="url-row">
+    <div class="url-row" id="url-row">
       <input type="text" id="url-input" placeholder="播放列表 URL">
+    </div>
+    <div class="url-row" id="pw-row">
+      <input type="password" id="access-password" placeholder="访问密码（仅自定义源/本地上传需要；验证后不保存密码）" autocomplete="off">
       <button class="btn" id="load-btn">加载</button>
     </div>
     <label class="file-label" for="file-input">📂 上传本地播放列表 (.m3u / .m3u8)</label>
@@ -250,6 +254,7 @@ body {
   var loadBtn = document.getElementById('load-btn');
   var fileInput = document.getElementById('file-input');
   var searchInput = document.getElementById('search-input');
+  var accessPasswordInput = document.getElementById('access-password');
   var groupSelect = document.getElementById('group-select');
   var channelList = document.getElementById('channel-list');
   var channelCount = document.getElementById('channel-count');
@@ -271,6 +276,57 @@ body {
     customPlaylists = JSON.parse(localStorage.getItem('iptv-custom-playlists') || '[]');
     if (!Array.isArray(customPlaylists)) customPlaylists = [];
   } catch(e) { customPlaylists = []; }
+
+  // 会话令牌（POST /login 换取；仅存 sessionStorage=当前窗口有效，不保存明文密码）
+  // 会话令牌仅当前窗口有效（sessionStorage）：关闭窗口即失效；仅用于“新增订阅/上传”的当次验证。
+  // 已加入播放列表的加载走本地缓存、不依赖令牌，因此关窗重开点播放列表仍免密。
+  var authToken = '';
+  try { authToken = sessionStorage.getItem('iptv-token') || ''; } catch(e) { authToken = ''; }
+  var authErrorMsg = '';
+  function setAuthToken(t) {
+    authToken = t || '';
+    try { if (authToken) sessionStorage.setItem('iptv-token', authToken); else sessionStorage.removeItem('iptv-token'); } catch(e) {}
+  }
+  // 用侧栏输入的密码向 /login 换取令牌：密码只在此一次请求中出现，成功后立即清空输入、不落盘、不写日志
+  function doLogin() {
+    authErrorMsg = '';
+    var pw = accessPasswordInput ? accessPasswordInput.value.trim() : '';
+    if (!pw) { authErrorMsg = '请输入访问密码'; return Promise.resolve(false); }
+    return fetch('/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pw })
+    }).then(function(r) {
+      if (r.status === 401) { authErrorMsg = '密码错误'; return false; }
+      if (r.status === 429) {
+        return r.json().then(function(j) {
+          authErrorMsg = (j && j.error) ? j.error : '密码错误次数过多，已限流，请稍后再试';
+          return false;
+        }).catch(function() { authErrorMsg = '密码错误次数过多，已限流，请稍后再试'; return false; });
+      }
+      if (!r.ok) { authErrorMsg = '登录失败(HTTP ' + r.status + ')'; return false; }
+      return r.json().then(function(j) {
+        if (j && j.token) { setAuthToken(j.token); if (accessPasswordInput) accessPasswordInput.value = ''; return true; }
+        return false; // 服务器未设置密码(authRequired=false)
+      }).catch(function() { authErrorMsg = '登录响应异常'; return false; });
+    }).catch(function() { authErrorMsg = '登录请求失败'; return false; });
+  }
+  // 带令牌请求；遇 401 且填了密码时自动登录后重试一次
+  function apiFetch(url, opts) {
+    opts = opts || {};
+    opts.headers = opts.headers || {};
+    if (authToken) opts.headers['X-Access-Token'] = authToken;
+    return fetch(url, opts).then(function(resp) {
+      if (resp.status === 401) {
+        return doLogin().then(function(ok) {
+          if (!ok) { var e = new Error(authErrorMsg || '需要访问密码：请在侧边栏输入密码'); e.auth = true; return Promise.reject(e); }
+          opts.headers['X-Access-Token'] = authToken;
+          return fetch(url, opts);
+        });
+      }
+      return resp;
+    });
+  }
   var currentPlaylistName = '';
 
   /* ===== 工具函数 ===== */
@@ -282,6 +338,7 @@ body {
     if (u.indexOf(location.origin + '/stream') === 0) return u;
     return PROXY_PREFIX + encodeURIComponent(u);
   }
+
 
   // 根据 key 匹配播放列表名称（服务端 builtin:N + 自定义 url/local://），未匹配返回空字符串
   function matchPlaylistName(key) {
@@ -436,26 +493,20 @@ body {
     if (!name) name = matchPlaylistName(url);
     setStatus('正在加载播放列表...', 'status-loading');
     loadBtn.disabled = true;
-    fetch(proxyUrl(url))
+    apiFetch(proxyUrl(url))
       .then(function(resp) {
+        if (resp.status === 401) throw new Error('需要访问密码：请在侧边栏输入密码后重试');
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         return resp.text();
       })
-      .then(function(text) {
-        var channels = parseM3U(text);
-        if (channels.length === 0) throw new Error('未解析到任何频道');
-        allChannels = channels; currentChannel = null; hideLineSwitch();
-        currentPlaylistName = name || '';
-        buildGroupSelect();
-        renderChannelList();
-        setStatus('已加载 ' + channels.length + ' 个频道', 'status-ok');
-        try { localStorage.setItem('iptv-playlist-url', url); } catch(e) {}
-        addCustomPlaylist(url);
+      .then(function(rewritten) {
+        // 本次是“新输入”的加载（已通过验证）：把重写内容缓存进播放列表，之后点击该列表不再需要密码
+        cacheCustomPlaylist(url, name, rewritten);
         renderPlaylists();
-        setActivePlaylistBtn(url);
+        applyRewritten(rewritten, name || '', url);
       })
       .catch(function(err) {
-        setStatus('加载失败: ' + err.message, 'status-error');
+        setStatus((err && err.auth) ? err.message : ('加载失败: ' + err.message), 'status-error');
       })
       .finally(function() { loadBtn.disabled = false; });
   }
@@ -466,8 +517,9 @@ body {
     if (!name) name = matchPlaylistName(key);
     setStatus('正在加载播放列表...', 'status-loading');
     loadBtn.disabled = true;
-    fetch('/playlist?id=' + id)
+    apiFetch('/playlist?id=' + id)
       .then(function(resp) {
+        if (resp.status === 401) throw new Error('需要访问密码：请在侧边栏输入密码后重试');
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         return resp.text();
       })
@@ -484,7 +536,7 @@ body {
         setActivePlaylistBtn(key);
       })
       .catch(function(err) {
-        setStatus('加载失败: ' + err.message, 'status-error');
+        setStatus((err && err.auth) ? err.message : ('加载失败: ' + err.message), 'status-error');
       })
       .finally(function() { loadBtn.disabled = false; });
   }
@@ -494,54 +546,82 @@ body {
     var reader = new FileReader();
     reader.onload = function(e) {
       var text = e.target.result;
-      var channels = parseM3U(text);
-      if (channels.length === 0) {
-        setStatus('文件中未解析到频道', 'status-error');
-        return;
-      }
-      var key = 'local://' + Date.now();
-      var name = (file && file.name) ? file.name.replace(/\.(m3u8?|txt)$/i, '') : '本地文件';
-      allChannels = channels; currentChannel = null; hideLineSwitch();
-      currentPlaylistName = name;
-      buildGroupSelect();
-      renderChannelList();
-      var saved = addCustomPlaylist(key, name, text);
-      renderPlaylists();
-      setActivePlaylistBtn(key);
-      if (saved) {
-        try { localStorage.setItem('iptv-playlist-url', key); } catch(e) {}
-        setStatus('已从文件加载 ' + channels.length + ' 个频道', 'status-ok');
-      } else {
-        // 容量不足未能持久化:当前会话可用,刷新后需重新上传
-        setStatus('已加载 ' + channels.length + ' 个频道(存储空间不足,未保存)', 'status-ok');
-      }
+      // 经服务端校验访问密码并重写为 /stream 加密令牌（本地文件同样纳入鉴权；播放走 /stream 不受影响）
+      apiFetch('/rewrite', {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: text
+      })
+        .then(function(resp) {
+          if (resp.status === 401) throw new Error('需要访问密码：请在侧边栏输入密码后重试');
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          return resp.text();
+        })
+        .then(function(rewritten) {
+          var key = 'local://' + Date.now();
+          var name = (file && file.name) ? file.name.replace(/\.(m3u8?|txt)$/i, '') : '本地文件';
+          var saved = addCustomPlaylist(key, name, text, rewritten); // 存原文+重写内容，之后点击无需再验证
+          renderPlaylists();
+          if (!applyRewritten(rewritten, name, key)) return;
+          if (saved) {
+            setStatus('已从文件加载 ' + allChannels.length + ' 个频道', 'status-ok');
+          } else {
+            setStatus('已加载 ' + allChannels.length + ' 个频道(存储空间不足,未保存)', 'status-ok');
+          }
+        })
+        .catch(function(err) { setStatus((err && err.auth) ? err.message : ('读取/校验失败: ' + err.message), 'status-error'); });
     };
     reader.onerror = function() { setStatus('读取文件失败', 'status-error'); };
     reader.readAsText(file);
   }
 
   // 加载本地上传的播放列表(从 localStorage 中存储的 M3U 原文解析,无需网络请求)
+  // 点击播放列表（已加入的订阅）：优先用缓存内容加载，不再验证密码；无缓存(旧数据)才回退到一次验证加载
+  function loadCustomPlaylist(p) {
+    if (p.streamM3U) {
+      if (p.url.indexOf('local://') !== 0) urlInput.value = p.url; // 回填便于查看/编辑
+      applyRewritten(p.streamM3U, p.name, p.url);
+      return;
+    }
+    if (p.url.indexOf('local://') === 0) { loadPlaylistFromLocal(p.url, p.name); }
+    else { urlInput.value = p.url; loadPlaylistFromUrl(p.url, p.name); }
+  }
+
   function loadPlaylistFromLocal(key, name) {
     var item = null;
     for (var i = 0; i < customPlaylists.length; i++) {
       if (customPlaylists[i].url === key) { item = customPlaylists[i]; break; }
     }
-    if (!item || !item.content) {
+    if (!item) {
       setStatus('本地播放列表数据已丢失,请重新上传文件', 'status-error');
       return;
     }
-    var channels = parseM3U(item.content);
-    if (channels.length === 0) {
-      setStatus('未解析到任何频道', 'status-error');
+    // 已缓存重写内容：直接加载，无需密码验证
+    if (item.streamM3U) {
+      applyRewritten(item.streamM3U, name || item.name, key);
       return;
     }
-    allChannels = channels; currentChannel = null; hideLineSwitch();
-    currentPlaylistName = name || item.name;
-    buildGroupSelect();
-    renderChannelList();
-    setStatus('已加载 ' + channels.length + ' 个频道', 'status-ok');
-    try { localStorage.setItem('iptv-playlist-url', key); } catch(e) {}
-    setActivePlaylistBtn(key);
+    if (!item.content) {
+      setStatus('本地播放列表数据已丢失,请重新上传文件', 'status-error');
+      return;
+    }
+    // 旧数据无缓存：走一次验证并补缓存
+    setStatus('正在加载播放列表...', 'status-loading');
+    apiFetch('/rewrite', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: item.content
+    })
+      .then(function(resp) {
+        if (resp.status === 401) throw new Error('需要访问密码：请在侧边栏输入密码后重试');
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        return resp.text();
+      })
+      .then(function(rewritten) {
+        item.streamM3U = rewritten; saveCustomPlaylists();
+        applyRewritten(rewritten, name || item.name, key);
+      })
+      .catch(function(err) { setStatus((err && err.auth) ? err.message : ('加载失败: ' + err.message), 'status-error'); });
   }
 
   /* ===== 分组与渲染 ===== */
@@ -789,18 +869,39 @@ body {
   }
 
   /* ===== 事件绑定 ===== */
-  toggleSidebar.addEventListener('click', function() {
+  // 侧边栏：10 秒内无点击自动隐藏（任意点击重置倒计时；保留手动收起与浮动展开）
+  var sidebarHideTimer = null;
+  function collapseSidebar() {
     sidebar.classList.add('collapsed');
     toggleFloat.style.display = 'block';
-  });
-  toggleFloat.addEventListener('click', function() {
+  }
+  function expandSidebar() {
     sidebar.classList.remove('collapsed');
     toggleFloat.style.display = 'none';
+  }
+  function scheduleSidebarHide() {
+    if (sidebarHideTimer) clearTimeout(sidebarHideTimer);
+    sidebarHideTimer = setTimeout(function() {
+      if (!sidebar.classList.contains('collapsed')) collapseSidebar();
+    }, 10000);
+  }
+  toggleSidebar.addEventListener('click', function() { // 手动即时收起
+    collapseSidebar();
+    if (sidebarHideTimer) { clearTimeout(sidebarHideTimer); sidebarHideTimer = null; }
   });
-  // 移动端小屏幕默认收起侧边栏，直接显示播放器，点击浮动按钮展开列表
+  toggleFloat.addEventListener('click', function() { // 浮动按钮展开并开始倒计时
+    expandSidebar();
+    scheduleSidebarHide();
+  });
+  // 任意点击：侧栏展开时重置 3 秒倒计时（capture 捕获所有点击）
+  document.addEventListener('click', function() {
+    if (!sidebar.classList.contains('collapsed')) scheduleSidebarHide();
+  }, true);
+  // 移动端默认收起；桌面端默认展开，启动即开始 3 秒倒计时
   if (window.matchMedia('(max-width: 768px)').matches) {
-    sidebar.classList.add('collapsed');
-    toggleFloat.style.display = 'block';
+    collapseSidebar();
+  } else {
+    scheduleSidebarHide();
   }
   loadBtn.addEventListener('click', function() {
     loadPlaylistFromUrl(urlInput.value.trim());
@@ -946,7 +1047,7 @@ body {
   // url:在线列表为真实 URL;本地上传列表为 'local://' + 时间戳 伪 URL
   // name/content 为可选:本地上传时传入文件名与 M3U 原文
   // 返回 true 表示已加入且持久化成功;false 表示已存在或持久化失败(容量不足)
-  function addCustomPlaylist(url, name, content) {
+  function addCustomPlaylist(url, name, content, streamM3U) {
     if (!url) return false;
     var all = serverPlaylists.concat(customPlaylists);
     for (var i = 0; i < all.length; i++) {
@@ -954,6 +1055,7 @@ body {
     }
     var item = { name: name || derivePlaylistName(url), url: url };
     if (content !== undefined) item.content = content;
+    if (streamM3U !== undefined) item.streamM3U = streamM3U;
     customPlaylists.push(item);
     try {
       localStorage.setItem('iptv-custom-playlists', JSON.stringify(customPlaylists));
@@ -961,6 +1063,37 @@ body {
     } catch(e) {
       return false; // 存储空间不足等,当前会话仍可用,刷新后丢失
     }
+  }
+
+  function saveCustomPlaylists() {
+    try { localStorage.setItem('iptv-custom-playlists', JSON.stringify(customPlaylists)); } catch(e) {}
+  }
+
+  // 把“已重写内容”缓存进自定义播放列表（新增或更新）。之后点击该列表直接用缓存加载，不再验证密码。
+  function cacheCustomPlaylist(url, name, rewritten) {
+    for (var i = 0; i < customPlaylists.length; i++) {
+      if (customPlaylists[i].url === url) {
+        customPlaylists[i].streamM3U = rewritten;
+        if (name && !customPlaylists[i].name) customPlaylists[i].name = name;
+        saveCustomPlaylists(); return;
+      }
+    }
+    customPlaylists.push({ name: name || derivePlaylistName(url), url: url, streamM3U: rewritten });
+    saveCustomPlaylists();
+  }
+
+  // 用已重写好的 m3u8 文本渲染频道（纯前端解析，不发后端请求、不涉及密码验证）
+  function applyRewritten(rewritten, name, key) {
+    var channels = parseM3U(rewritten);
+    if (channels.length === 0) { setStatus('未解析到任何频道', 'status-error'); return false; }
+    allChannels = channels; currentChannel = null; hideLineSwitch();
+    currentPlaylistName = name || '';
+    buildGroupSelect();
+    renderChannelList();
+    setStatus('已加载 ' + channels.length + ' 个频道', 'status-ok');
+    try { localStorage.setItem('iptv-playlist-url', key); } catch(e) {}
+    setActivePlaylistBtn(key);
+    return true;
   }
 
   // 删除自定义播放列表项（仅允许删自定义项，服务端项不可删）
@@ -1029,12 +1162,7 @@ body {
       btn.textContent = p.name;
       btn.setAttribute('data-key', p.url);
       btn.addEventListener('click', function() {
-        if (p.url.indexOf('local://') === 0) {
-          loadPlaylistFromLocal(p.url, p.name);
-        } else {
-          urlInput.value = p.url;
-          loadPlaylistFromUrl(p.url, p.name);
-        }
+        loadCustomPlaylist(p);
       });
       item.appendChild(btn);
       var del = document.createElement('button');
@@ -1082,9 +1210,15 @@ body {
     } else if (target.indexOf('local://') === 0) {
       loadPlaylistFromLocal(target, matchPlaylistName(target));
     } else {
-      // 用户自定义在线列表：URL 是用户自己输入的，填入输入框便于编辑
-      urlInput.value = target;
-      loadPlaylistFromUrl(target, matchPlaylistName(target));
+      // 用户自定义在线列表：若已缓存则直接加载（免密码），否则回填输入框并走一次验证加载
+      var _ci = null;
+      for (var _k = 0; _k < customPlaylists.length; _k++) { if (customPlaylists[_k].url === target) { _ci = customPlaylists[_k]; break; } }
+      if (_ci && _ci.streamM3U) {
+        applyRewritten(_ci.streamM3U, _ci.name || matchPlaylistName(target), target);
+      } else {
+        urlInput.value = target;
+        loadPlaylistFromUrl(target, matchPlaylistName(target));
+      }
     }
   }
 
@@ -1094,6 +1228,15 @@ body {
     .then(function(cfg) {
       if (cfg && Array.isArray(cfg.playlists) && cfg.playlists.length) {
         serverPlaylists = cfg.playlists;
+      }
+      // 未配置访问密码(authRequired=false)：把“加载”按钮移到 URL 行，隐藏多余的密码行
+      if (cfg && cfg.authRequired === false) {
+        var _urlRow = document.getElementById('url-row');
+        if (_urlRow && loadBtn) _urlRow.appendChild(loadBtn); // 移动到 URL 行（监听器随节点保留）
+        var _pwRow = document.getElementById('pw-row');
+        if (_pwRow) _pwRow.style.display = 'none';
+        if (accessPasswordInput) accessPasswordInput.style.display = 'none';
+        setAuthToken('');
       }
       renderPlaylists();
       initStartup();
