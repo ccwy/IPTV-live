@@ -4,20 +4,32 @@
     "items": [
       {
         "type": "statictext",
-        "desc": "【资源加载密码】用于防止代理被滥用。可在此填写（留空=不校验）。设置后，仅“网页输入的自定义源”和“上传本地文件”需要输入该密码；下方预置的内置源无需密码。Docker 部署请改用环境变量 LOAD_PASSWORD 设置。【如何添加源】安装后打开网页（默认 http://<NAS-IP>:19890）：①左侧输入播放列表 URL 点“加载”（自定义源，需密码）；②点“上传本地播放列表”选择本地 .m3u/.m3u8 文件（需密码）；③也可在下方预置默认源（内置，无需密码；URL 必填，名称可留空）。"
+        "desc": "可选：填写默认播放列表（URL 必填，名称可留空，留空自动取文件名）。"
+      },
+      {
+        "type": "statictext",
+        "desc": "资源加载密码（可选）：仅“新增自定义源 / 上传本地列表”时验证；留空不校验。"
       },
       {
         "type": "password",
         "subitems": [
           {
             "key": "wizard_load_password",
-            "desc": "资源加载密码（可选，留空则不校验；设置后网页加载/添加源需输入相同密码）",
+            "desc": "资源加载密码（可选，留空不校验）",
             "defaultValue": "",
             "validator": {
               "allowBlank": true
             }
           }
         ]
+      },
+      {
+        "type": "statictext",
+        "desc": "预置(内置)源无需密码；Docker 部署用环境变量 LOAD_PASSWORD 设置。"
+      },
+      {
+        "type": "statictext",
+        "desc": "添加源：网页 http://NAS-IP:19890 输入播放列表 URL 点“加载”，或“上传本地播放列表”选择文件。"
       },
       {
         "type": "textfield",
