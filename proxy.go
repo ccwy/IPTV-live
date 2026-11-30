@@ -51,10 +51,10 @@ var upstreamUserAgent = func() string {
 	return defaultUpstreamUA
 }()
 
-// 访问密码仅存于服务端，绝不回传前端。设置后，加载播放列表/添加源需先 POST /login 用密码
+// 资源加载密码仅存于服务端，绝不回传前端。设置后，加载播放列表/添加源需先 POST /login 用密码
 // 换取短期会话令牌（token），后续请求携带令牌即可；令牌非密码、可过期，泄露危害有限。
-// 为空则不校验。密码经环境变量 ACCESS_PASSWORD 设置。
-var accessPassword = strings.TrimSpace(os.Getenv("ACCESS_PASSWORD"))
+// 为空则不校验。密码经环境变量 LOAD_PASSWORD 设置。
+var loadPassword = strings.TrimSpace(os.Getenv("LOAD_PASSWORD"))
 
 const sessionTTL = 24 * time.Hour
 
@@ -141,21 +141,21 @@ func loginReset() {
 	loginWindowStart = time.Time{}
 }
 
-// checkAccess 校验会话令牌（用于 /proxy、/playlist、/rewrite）。accessPassword 为空表示未启用。
+// checkAccess 校验会话令牌（用于 /proxy、/playlist、/rewrite）。loadPassword 为空表示未启用。
 func checkAccess(w http.ResponseWriter, r *http.Request) bool {
-	if accessPassword == "" {
+	if loadPassword == "" {
 		return true
 	}
 	if sessionValid(r.Header.Get("X-Access-Token")) {
 		return true
 	}
 	sendJSON(w, http.StatusUnauthorized, map[string]string{
-		"error": "需要访问密码：请先在页面侧栏输入密码并验证",
+		"error": "需要资源加载密码：请先在页面侧栏输入密码并验证",
 	})
 	return false
 }
 
-// handleLogin 用访问密码换取会话令牌。密码只在此接口出现一次（建议经 HTTPS），且不写日志。
+// handleLogin 用资源加载密码换取会话令牌。密码只在此接口出现一次（建议经 HTTPS），且不写日志。
 func handleLogin(w http.ResponseWriter, r *http.Request) {
 	rec := &responseRecorder{ResponseWriter: w}
 	if r.Method != http.MethodPost {
@@ -163,7 +163,7 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 		sendJSON(rec, http.StatusMethodNotAllowed, map[string]string{"error": "仅支持 POST 方法"})
 		return
 	}
-	if accessPassword == "" {
+	if loadPassword == "" {
 		sendJSON(rec, http.StatusOK, map[string]any{"authRequired": false})
 		return
 	}
@@ -183,7 +183,7 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 		sendJSON(rec, http.StatusBadRequest, map[string]string{"error": "请求格式错误"})
 		return
 	}
-	if subtle.ConstantTimeCompare([]byte(body.Password), []byte(accessPassword)) != 1 {
+	if subtle.ConstantTimeCompare([]byte(body.Password), []byte(loadPassword)) != 1 {
 		time.Sleep(500 * time.Millisecond) // 减缓暴力猜测
 		logWarnf("[LOGIN] 密码错误 client=%s", r.RemoteAddr)
 		loginRecordFailure()
@@ -357,7 +357,7 @@ func handleProxy(w http.ResponseWriter, r *http.Request) {
 }
 
 // 本地文件重写：接收客户端上传的 m3u/m3u8 文本，重写其中的 URL 为 /stream 加密令牌后返回。
-// 需通过访问密码校验；不含任何上游请求（只是文本变换），因此无 SSRF 风险。
+// 需通过资源加载密码校验；不含任何上游请求（只是文本变换），因此无 SSRF 风险。
 func handleRewrite(w http.ResponseWriter, r *http.Request) {
 	rec := &responseRecorder{ResponseWriter: w}
 
@@ -402,7 +402,7 @@ func handleRewrite(w http.ResponseWriter, r *http.Request) {
 func handleBuiltinPlaylist(w http.ResponseWriter, r *http.Request) {
 	rec := &responseRecorder{ResponseWriter: w}
 
-	// 内置(预置)播放列表为公开内容，无需访问密码校验
+	// 内置(预置)播放列表为公开内容，无需资源加载密码校验
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		rec.Header().Set("Allow", "GET, HEAD")
 		logWarnf("[PROXY] 405 方法不允许 /playlist method=%s", r.Method)

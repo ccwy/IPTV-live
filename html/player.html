@@ -204,7 +204,7 @@ body {
       <input type="text" id="url-input" placeholder="播放列表 URL">
     </div>
     <div class="url-row" id="pw-row">
-      <input type="password" id="access-password" placeholder="访问密码（仅自定义源/本地上传需要；验证后不保存密码）" autocomplete="off">
+      <input type="password" id="load-password" placeholder="资源加载密码（仅自定义源/本地上传需要；验证后不保存密码）" autocomplete="off">
       <button class="btn" id="load-btn">加载</button>
     </div>
     <label class="file-label" for="file-input">📂 上传本地播放列表 (.m3u / .m3u8)</label>
@@ -254,7 +254,7 @@ body {
   var loadBtn = document.getElementById('load-btn');
   var fileInput = document.getElementById('file-input');
   var searchInput = document.getElementById('search-input');
-  var accessPasswordInput = document.getElementById('access-password');
+  var loadPasswordInput = document.getElementById('load-password');
   var groupSelect = document.getElementById('group-select');
   var channelList = document.getElementById('channel-list');
   var channelCount = document.getElementById('channel-count');
@@ -290,8 +290,8 @@ body {
   // 用侧栏输入的密码向 /login 换取令牌：密码只在此一次请求中出现，成功后立即清空输入、不落盘、不写日志
   function doLogin() {
     authErrorMsg = '';
-    var pw = accessPasswordInput ? accessPasswordInput.value.trim() : '';
-    if (!pw) { authErrorMsg = '请输入访问密码'; return Promise.resolve(false); }
+    var pw = loadPasswordInput ? loadPasswordInput.value.trim() : '';
+    if (!pw) { authErrorMsg = '请输入资源加载密码'; return Promise.resolve(false); }
     return fetch('/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -306,7 +306,7 @@ body {
       }
       if (!r.ok) { authErrorMsg = '登录失败(HTTP ' + r.status + ')'; return false; }
       return r.json().then(function(j) {
-        if (j && j.token) { setAuthToken(j.token); if (accessPasswordInput) accessPasswordInput.value = ''; return true; }
+        if (j && j.token) { setAuthToken(j.token); if (loadPasswordInput) loadPasswordInput.value = ''; return true; }
         return false; // 服务器未设置密码(authRequired=false)
       }).catch(function() { authErrorMsg = '登录响应异常'; return false; });
     }).catch(function() { authErrorMsg = '登录请求失败'; return false; });
@@ -319,7 +319,7 @@ body {
     return fetch(url, opts).then(function(resp) {
       if (resp.status === 401) {
         return doLogin().then(function(ok) {
-          if (!ok) { var e = new Error(authErrorMsg || '需要访问密码：请在侧边栏输入密码'); e.auth = true; return Promise.reject(e); }
+          if (!ok) { var e = new Error(authErrorMsg || '需要资源加载密码：请在侧边栏输入密码'); e.auth = true; return Promise.reject(e); }
           opts.headers['X-Access-Token'] = authToken;
           return fetch(url, opts);
         });
@@ -495,7 +495,7 @@ body {
     loadBtn.disabled = true;
     apiFetch(proxyUrl(url))
       .then(function(resp) {
-        if (resp.status === 401) throw new Error('需要访问密码：请在侧边栏输入密码后重试');
+        if (resp.status === 401) throw new Error('需要资源加载密码：请在侧边栏输入密码后重试');
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         return resp.text();
       })
@@ -519,7 +519,7 @@ body {
     loadBtn.disabled = true;
     apiFetch('/playlist?id=' + id)
       .then(function(resp) {
-        if (resp.status === 401) throw new Error('需要访问密码：请在侧边栏输入密码后重试');
+        if (resp.status === 401) throw new Error('需要资源加载密码：请在侧边栏输入密码后重试');
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         return resp.text();
       })
@@ -546,14 +546,14 @@ body {
     var reader = new FileReader();
     reader.onload = function(e) {
       var text = e.target.result;
-      // 经服务端校验访问密码并重写为 /stream 加密令牌（本地文件同样纳入鉴权；播放走 /stream 不受影响）
+      // 经服务端校验资源加载密码并重写为 /stream 加密令牌（本地文件同样纳入鉴权；播放走 /stream 不受影响）
       apiFetch('/rewrite', {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: text
       })
         .then(function(resp) {
-          if (resp.status === 401) throw new Error('需要访问密码：请在侧边栏输入密码后重试');
+          if (resp.status === 401) throw new Error('需要资源加载密码：请在侧边栏输入密码后重试');
           if (!resp.ok) throw new Error('HTTP ' + resp.status);
           return resp.text();
         })
@@ -613,7 +613,7 @@ body {
       body: item.content
     })
       .then(function(resp) {
-        if (resp.status === 401) throw new Error('需要访问密码：请在侧边栏输入密码后重试');
+        if (resp.status === 401) throw new Error('需要资源加载密码：请在侧边栏输入密码后重试');
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         return resp.text();
       })
@@ -1229,13 +1229,13 @@ body {
       if (cfg && Array.isArray(cfg.playlists) && cfg.playlists.length) {
         serverPlaylists = cfg.playlists;
       }
-      // 未配置访问密码(authRequired=false)：把“加载”按钮移到 URL 行，隐藏多余的密码行
+      // 未配置资源加载密码(authRequired=false)：把“加载”按钮移到 URL 行，隐藏多余的密码行
       if (cfg && cfg.authRequired === false) {
         var _urlRow = document.getElementById('url-row');
         if (_urlRow && loadBtn) _urlRow.appendChild(loadBtn); // 移动到 URL 行（监听器随节点保留）
         var _pwRow = document.getElementById('pw-row');
         if (_pwRow) _pwRow.style.display = 'none';
-        if (accessPasswordInput) accessPasswordInput.style.display = 'none';
+        if (loadPasswordInput) loadPasswordInput.style.display = 'none';
         setAuthToken('');
       }
       renderPlaylists();
