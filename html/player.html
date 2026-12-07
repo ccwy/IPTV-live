@@ -153,13 +153,6 @@ body {
 }
 #player-controls button:hover { color: #e94560; }
 #volume-slider { width: clamp(60px, 10vw, 100px); accent-color: #e94560; cursor: pointer; }
-#live-badge {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  background: #e94560; color: #fff;
-  font-size: clamp(9px, 1.2vw, 11px); padding: 2px 8px; border-radius: 10px;
-  font-weight: 600; letter-spacing: 1px; user-select: none; white-space: nowrap;
-  pointer-events: none;
-}
 #btn-aspect { margin-left: auto; font-size: clamp(11px, 1.6vw, 13px); }
 .status-loading { color: #e94560; }
 .status-error { color: #ff0000; }
@@ -232,7 +225,6 @@ body {
       <button id="btn-mute" title="静音/取消静音">🔊</button>
       <input type="range" id="volume-slider" min="0" max="100" value="100" title="音量">
       <select id="line-select" class="hidden" title="线路切换"></select>
-      <span id="live-badge">LIVE</span>
       <button id="btn-aspect" title="画面比例">适应</button>
       <button id="btn-fullscreen" title="全屏">⛶</button>
     </div>
