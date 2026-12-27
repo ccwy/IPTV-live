@@ -97,7 +97,17 @@ func looksLikeM3U8(content string) bool {
 // 单次 m3u8 重写的最大行数：超过则放弃逐行重写（避免逐行 AES 加密导致 CPU 放大攻击）
 const maxRewriteLines = 50000
 
-func rewriteM3U8(content, baseUrl string) string {
+// 可信令牌前缀：内置源重写出的分片令牌在加密前加此前缀，解密时识别为可信源
+const trustedTokenPrefix = "trusted\n"
+
+func encryptStreamURL(absolute string, trusted bool) string {
+	if trusted {
+		absolute = trustedTokenPrefix + absolute
+	}
+	return encryptURL(absolute)
+}
+
+func rewriteM3U8(content, baseUrl string, trusted bool) string {
 	if content == "" {
 		return content
 	}
@@ -120,14 +130,14 @@ func rewriteM3U8(content, baseUrl string) string {
 
 		// 注释行：处理其中的 URI="..." 属性
 		if strings.HasPrefix(trimmed, "#") {
-			rewritten[i] = rewriteAttributes(trimmed, baseUrl)
+			rewritten[i] = rewriteAttributes(trimmed, baseUrl, trusted)
 			continue
 		}
 
 		// 非注释非空行 = URL 行（媒体段、子播放列表、或 m3u 频道流 URL）
 		absolute := resolveUrl(trimmed, baseUrl)
 		if absolute != "" {
-			rewritten[i] = "/stream?s=" + encryptURL(absolute)
+			rewritten[i] = "/stream?s=" + encryptStreamURL(absolute, trusted)
 		} else {
 			rewritten[i] = line
 		}
@@ -137,13 +147,13 @@ func rewriteM3U8(content, baseUrl string) string {
 }
 
 // 重写标签属性中的 URI="..."（如 EXT-X-KEY、EXT-X-MAP、EXT-X-MEDIA、EXT-X-STREAM-INF）
-func rewriteAttributes(line, baseUrl string) string {
+func rewriteAttributes(line, baseUrl string, trusted bool) string {
 	return uriAttrRe.ReplaceAllStringFunc(line, func(match string) string {
 		// 正则保证格式为 URI="..."，直接截取内部 URI
 		uri := match[len(`URI="`) : len(match)-len(`"`)]
 		absolute := resolveUrl(uri, baseUrl)
 		if absolute != "" {
-			return `URI="/stream?s=` + encryptURL(absolute) + `"`
+			return `URI="/stream?s=` + encryptStreamURL(absolute, trusted) + `"`
 		}
 		return match
 	})

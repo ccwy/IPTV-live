@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
 	"crypto/tls"
@@ -34,6 +35,72 @@ func envBool(key string, def bool) bool {
 // SSRF 防护开关：默认禁止代理访问内网/保留地址段；
 // 需代理局域网直播源时，可设环境变量 ALLOW_PRIVATE_NETWORK=true 放开
 var allowPrivateNetwork = envBool("ALLOW_PRIVATE_NETWORK", false)
+
+// 内网目标白名单：环境变量 ALLOW_PRIVATE_TARGETS，逗号分隔，每项为 IP 或 CIDR，可带端口。
+// 例：192.168.1.10:8080,192.168.1.0/24:554,10.0.0.5（不带端口=任意端口）。
+// 仅白名单内的内网目标放行；回环/链路本地/元数据段永远拦截，白名单写了也不生效。
+type privateTarget struct {
+	net  *net.IPNet
+	port string
+}
+
+var privateTargets = parsePrivateTargets(os.Getenv("ALLOW_PRIVATE_TARGETS"))
+
+func parsePrivateTargets(env string) []privateTarget {
+	var out []privateTarget
+	for _, item := range strings.Split(env, ",") {
+		item = strings.TrimSpace(item)
+		if item == "" {
+			continue
+		}
+		host, port := item, ""
+		if h, p, err := net.SplitHostPort(item); err == nil {
+			host, port = h, p
+		} else if i := strings.LastIndex(item, ":"); i > 0 && !strings.Contains(item[i+1:], "/") {
+			// CIDR:端口 形式，如 192.168.1.0/24:554
+			if _, err := strconv.Atoi(item[i+1:]); err == nil {
+				host, port = item[:i], item[i+1:]
+			}
+		}
+		var ipnet *net.IPNet
+		if _, n, err := net.ParseCIDR(host); err == nil {
+			ipnet = n
+		} else if ip := net.ParseIP(host); ip != nil {
+			bits := 128
+			if ip.To4() != nil {
+				bits = 32
+			}
+			ipnet = &net.IPNet{IP: ip, Mask: net.CIDRMask(bits, bits)}
+		} else {
+			logWarnf("ALLOW_PRIVATE_TARGETS 项无效已忽略: %s", item)
+			continue
+		}
+		out = append(out, privateTarget{net: ipnet, port: port})
+	}
+	return out
+}
+
+func privateTargetAllowed(ip net.IP, port string) bool {
+	for _, t := range privateTargets {
+		if t.net.Contains(ip) && (t.port == "" || t.port == port) {
+			return true
+		}
+	}
+	return false
+}
+
+// 可信源标记：服务端配置的内置播放列表（PLAYLISTS）及其重写出的分片令牌视为可信，
+// 允许访问内网目标（仍拦截回环/链路本地/元数据段）。用户输入的自定义源不带此标记。
+type trustedSourceKey struct{}
+
+func withTrustedSource(ctx context.Context) context.Context {
+	return context.WithValue(ctx, trustedSourceKey{}, true)
+}
+
+func isTrustedSource(ctx context.Context) bool {
+	v, _ := ctx.Value(trustedSourceKey{}).(bool)
+	return v
+}
 
 // 上游 TLS 证书校验开关：默认跳过校验（部分小众直播源使用自签名证书）；
 // 设环境变量 UPSTREAM_TLS_SKIP_VERIFY=false 可开启严格证书校验
@@ -244,7 +311,7 @@ var upstreamClient = &http.Client{
 		DialContext: (&net.Dialer{
 			Timeout:   60 * time.Second,
 			KeepAlive: 30 * time.Second,
-			Control:   dialControl, // SSRF 防护：连接前校验目标 IP
+			ControlContext: dialControl, // SSRF 防护：连接前校验目标 IP
 		}).DialContext,
 		TLSClientConfig:       &tls.Config{InsecureSkipVerify: upstreamInsecureSkipVerify}, // 放宽自签名证书校验，部分小众源自签名
 		TLSHandshakeTimeout:   60 * time.Second,                                            // 与连接超时一致，避免 TLS 握手阶段过早超时
@@ -387,7 +454,7 @@ func handleRewrite(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 本地文件无来源 URL，base 传空；清单内一般为绝对 URL，可正常重写为 /stream 令牌
-	rewritten := rewriteM3U8(text, "")
+	rewritten := rewriteM3U8(text, "", false)
 
 	setCorsHeaders(rec)
 	rec.Header().Set("Content-Type", "application/vnd.apple.mpegurl; charset=utf-8")
@@ -444,7 +511,7 @@ func handleBuiltinPlaylist(w http.ResponseWriter, r *http.Request) {
 	// 未命中：经捕获器执行真实代理；成功(200)则缓存最终响应体
 	cw := newCaptureWriter()
 	innerRec := &responseRecorder{ResponseWriter: cw}
-	proxyByTargetUrl(innerRec, r, builtinPlaylists[id].URL)
+	proxyByTargetUrl(innerRec, r.WithContext(withTrustedSource(r.Context())), builtinPlaylists[id].URL)
 
 	status := cw.status
 	if status == 0 {
@@ -504,6 +571,10 @@ func handleStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if strings.HasPrefix(targetUrlStr, trustedTokenPrefix) {
+		targetUrlStr = strings.TrimPrefix(targetUrlStr, trustedTokenPrefix)
+		r = r.WithContext(withTrustedSource(r.Context()))
+	}
 	logDebugf("[STREAM] 解密成功，代理请求 url=%s client=%s", targetUrlStr, r.RemoteAddr)
 	proxyByTargetUrl(rec, r, targetUrlStr)
 }
@@ -593,7 +664,7 @@ func fetchUpstream(rec *responseRecorder, r *http.Request, targetUrlStr string, 
 		if errors.Is(err, errSSRFBlocked) {
 			logWarnf("[SSRF] 403 拦截内网地址 url=%s", targetUrlStr)
 			sendJSON(rec, http.StatusForbidden, map[string]string{
-				"error": "目标地址属于内网或保留地址段，禁止代理访问（如需代理局域网源，设置环境变量 ALLOW_PRIVATE_NETWORK=true）",
+				"error": "目标地址属于内网或保留地址段，禁止代理访问（局域网源可把 IP:端口 加入 ALLOW_PRIVATE_TARGETS 白名单，或配置为内置源 PLAYLISTS）",
 			})
 			return
 		}
@@ -640,7 +711,7 @@ func fetchUpstream(rec *responseRecorder, r *http.Request, targetUrlStr string, 
 	contentType := resp.Header.Get("Content-Type")
 	urlPath := strings.ToLower(target.Path)
 	if isM3U8ContentType(contentType) || strings.HasSuffix(urlPath, ".m3u8") || strings.HasSuffix(urlPath, ".m3u") {
-		handleM3U8Response(rec, resp, targetUrlStr, contentType) // 内部负责关闭 body
+		handleM3U8Response(rec, resp, targetUrlStr, contentType, isTrustedSource(r.Context())) // 内部负责关闭 body
 	} else if isAllowedStreamContent(contentType, urlPath) {
 		streamResponse(rec, resp) // 视频分片/密钥，流式转发
 	} else {
@@ -765,11 +836,21 @@ func isBlockedIP(ip net.IP) bool {
 }
 
 // 连接建立前校验目标 IP（DNS 解析后、TCP 连接前调用，可防 DNS rebinding）
-func dialControl(network, address string, c syscall.RawConn) error {
-	if allowPrivateNetwork {
-		return nil
+// 永远拦截段：回环/未指定/链路本地（含云元数据 169.254.169.254）/组播/CGNAT，
+// 白名单与可信源都不能放行。
+func isAlwaysBlockedIP(ip net.IP) bool {
+	if ip.IsLoopback() || ip.IsUnspecified() || ip.IsLinkLocalUnicast() ||
+		ip.IsLinkLocalMulticast() || ip.IsMulticast() {
+		return true
 	}
-	host, _, err := net.SplitHostPort(address)
+	if ip4 := ip.To4(); ip4 != nil && ip4[0] == 100 && ip4[1] >= 64 && ip4[1] <= 127 {
+		return true // CGNAT 100.64.0.0/10
+	}
+	return false
+}
+
+func dialControl(ctx context.Context, network, address string, c syscall.RawConn) error {
+	host, port, err := net.SplitHostPort(address)
 	if err != nil {
 		return err
 	}
@@ -777,14 +858,20 @@ func dialControl(network, address string, c syscall.RawConn) error {
 	if ip == nil {
 		return fmt.Errorf("invalid IP address: %s", host)
 	}
-	if isBlockedIP(ip) {
+	if !isBlockedIP(ip) {
+		return nil
+	}
+	if isAlwaysBlockedIP(ip) {
 		return errSSRFBlocked
 	}
-	return nil
+	if allowPrivateNetwork || isTrustedSource(ctx) || privateTargetAllowed(ip, port) {
+		return nil
+	}
+	return errSSRFBlocked
 }
 
 // 缓冲并重写 m3u8 响应
-func handleM3U8Response(rec *responseRecorder, resp *http.Response, baseUrl, contentType string) {
+func handleM3U8Response(rec *responseRecorder, resp *http.Response, baseUrl, contentType string, trusted bool) {
 	defer resp.Body.Close()
 
 	rawBuf, err := io.ReadAll(io.LimitReader(resp.Body, maxM3U8Bytes+1))
@@ -835,7 +922,7 @@ func handleM3U8Response(rec *responseRecorder, resp *http.Response, baseUrl, con
 		})
 		return
 	}
-	body = rewriteM3U8(body, baseUrl)
+	body = rewriteM3U8(body, baseUrl, trusted)
 	setCorsHeaders(rec)
 	rec.Header().Set("Content-Type", "application/vnd.apple.mpegurl; charset=utf-8")
 	rec.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")

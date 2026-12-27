@@ -97,7 +97,7 @@ services:
       PLAYLISTS: '[{"name":"IPTV-Global","url":"https://iptv-org.github.io/iptv/index.m3u"},{"name":"CCTV","url":"https://example.com/cctv.m3u"},{"name":"港澳台","url":"https://example.com/hk-mo-tw.m3u"}]'
       # PORT: "19890"                 # 容器内端口，默认 19890；修改时需同步端口映射右侧
       # 放行内网/保留地址（关闭 SSRF 防护），默认 false；代理同网段 NAS 直播源时设为 true
-      # ALLOW_PRIVATE_NETWORK: "true"
+      # ALLOW_PRIVATE_TARGETS: "192.168.1.10:8080"  # 内网源白名单 IP/CIDR[:端口]，逗号分隔
       # 上游 TLS 证书校验，默认 true 跳过校验（兼容自签名源）；设 false 开启严格校验
       # UPSTREAM_TLS_SKIP_VERIFY: "true"
       # 上游 User-Agent，默认 APTV 真实 UA（AptvPlayer/1.5.13）；如需伪装其它播放器可覆盖
@@ -160,7 +160,8 @@ docker run -d -p 19890:19890 --env-file playlist.env iptvlive:latest
 | `PLAYLISTS` | 内置播放列表（JSON 数组，每项含 `name`/`url`） | 空（内置列表为空） | `-e PLAYLISTS='[{"name":"CCTV","url":"https://example.com/cctv.m3u"}]'` |
 | `PORT` | 容器内监听端口（需与端口映射右侧一致） | `19890` | `-e PORT=3000` |
 | `UPSTREAM_UA` | 上游请求的 User-Agent；留空则用 APTV 真实 UA | `AptvPlayer/1.5.13` | `-e UPSTREAM_UA="iPhone"` |
-| `ALLOW_PRIVATE_NETWORK` | 是否放行内网/保留地址（关闭 SSRF 防护） | `false` | `-e ALLOW_PRIVATE_NETWORK=true` |
+| `ALLOW_PRIVATE_TARGETS` | 内网目标白名单，逗号分隔，每项 IP 或 CIDR 可带端口（如 `192.168.1.10:8080,192.168.1.0/24:554`）；回环/链路本地/元数据段永不放行 | 空 | `-e ALLOW_PRIVATE_TARGETS=192.168.1.10:8080` |
+| `ALLOW_PRIVATE_NETWORK` | 放行全部内网/保留地址（关闭 SSRF 防护，不推荐；回环/链路本地/元数据段仍拦截） | `false` | `-e ALLOW_PRIVATE_NETWORK=true` |
 | `UPSTREAM_TLS_SKIP_VERIFY` | 是否跳过上游 TLS 证书校验（兼容自签名源） | `true` | `-e UPSTREAM_TLS_SKIP_VERIFY=false` |
 | `LOG_LEVEL` | 后端日志级别（越大越安静）：debug/info/warn/error/off | `info` | `-e LOG_LEVEL=warn` |
 | `LOAD_PASSWORD` | 资源加载密码：仅对“网页输入的自定义源”和“本地文件上传”生效，预置(内置)源无需密码；留空不校验。用于防止代理被滥用 | 空 | `-e LOAD_PASSWORD=your-pass` |
@@ -191,7 +192,7 @@ docker run -d -p 19890:19890 --env-file playlist.env iptvlive:latest
 - **代理端点**：`/playlist?id=<n>`（按 id 代理内置列表）、`/proxy?url=<encodeURIComponent(目标URL)>`（通用代理）、`/stream?s=<AES密文>`（重写后下发的加密流地址，后端解密后代理）；`/config` 返回内置列表 `{id,name}`（不含 url），`/health` 健康检查
   - 自动跟随 301/302/303/307/308 重定向（最多 5 次跳转，支持相对路径 Location）
   - 按目标同域改写 Referer 规避防盗链 403；不再转发客户端 Cookie
-  - SSRF 防护：连接前校验目标 IP，默认拦截内网/保留地址与云元数据（`ALLOW_PRIVATE_NETWORK=true` 可放开）
+  - SSRF 防护：连接前校验目标 IP，默认拦截内网/保留地址与云元数据；内网源用 `ALLOW_PRIVATE_TARGETS` 白名单（IP/CIDR+端口）放行，服务端配置的内置源（`PLAYLISTS`）为可信源自动放行其分片，回环/链路本地/元数据段永不放行
   - 响应安全：上游内容类型与响应头走白名单（非媒体类型降级为 `application/octet-stream`、仅透传安全响应头），并附加 CSP/`X-Content-Type-Options: nosniff`
   - 对外错误信息脱敏：仅返回通用文案，详细原因（含 dial 错误等）写入后端日志（受 `LOG_LEVEL` 控制）
   - HTTPS 放宽证书校验（`InsecureSkipVerify`，可用 `UPSTREAM_TLS_SKIP_VERIFY=false` 开启严格校验），兼容自签名证书源
