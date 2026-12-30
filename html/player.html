@@ -328,6 +328,8 @@ body {
     if (u.indexOf(location.origin + '/proxy') === 0) return u;
     if (u.indexOf('/stream?s=') === 0) return u;
     if (u.indexOf(location.origin + '/stream') === 0) return u;
+    if (u.indexOf('/migu?ch=') === 0) return u;
+    if (u.indexOf(location.origin + '/migu') === 0) return u;
     return PROXY_PREFIX + encodeURIComponent(u);
   }
 

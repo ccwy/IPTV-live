@@ -309,8 +309,8 @@ var upstreamClient = &http.Client{
 	Transport: &http.Transport{
 		// 连接与响应头等待超时 60s（慢速源容易超时）；流式 body 读取不受总时长限制
 		DialContext: (&net.Dialer{
-			Timeout:   60 * time.Second,
-			KeepAlive: 30 * time.Second,
+			Timeout:        60 * time.Second,
+			KeepAlive:      30 * time.Second,
 			ControlContext: dialControl, // SSRF 防护：连接前校验目标 IP
 		}).DialContext,
 		TLSClientConfig:       &tls.Config{InsecureSkipVerify: upstreamInsecureSkipVerify}, // 放宽自签名证书校验，部分小众源自签名
@@ -505,6 +505,12 @@ func handleBuiltinPlaylist(w http.ResponseWriter, r *http.Request) {
 		}
 		rec.WriteHeader(entry.status)
 		_, _ = rec.Write(entry.body)
+		return
+	}
+
+	// 咪咕内置源：直接输出频道表（自带缓存，不走通用代理）
+	if builtinPlaylists[id].URL == "migu://" {
+		handleMiguList(rec, r)
 		return
 	}
 

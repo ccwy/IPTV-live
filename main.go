@@ -124,6 +124,9 @@ func routeHandler(w http.ResponseWriter, r *http.Request) {
 	case "/proxy":
 		// 代理处理（通用代理，需显式传 url 参数）
 		handleProxy(w, r)
+	case "/migu":
+		// 咪咕内置源：频道表 / 取流代理（PLAYLISTS 中 url="migu://" 启用）
+		handleMigu(w, r)
 	case "/playlist":
 		// 内置播放列表代理：按 id 解析服务端配置的 URL，URL 不暴露给客户端
 		handleBuiltinPlaylist(w, r)
