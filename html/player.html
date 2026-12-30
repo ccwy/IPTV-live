@@ -155,17 +155,55 @@ body {
 #player-controls button:hover { color: #e94560; }
 #volume-slider { width: clamp(60px, 10vw, 100px); accent-color: #e94560; cursor: pointer; }
 #btn-aspect { margin-left: auto; font-size: clamp(11px, 1.6vw, 13px); }
+/* 移动端顶部栏（桌面隐藏） */
+#mobile-topbar { display: none; }
+.group-header { display: none; }
 .status-loading { color: #e94560; }
 .status-error { color: #ff0000; }
 .status-ok { color: #51cf66; }
-/* ===== 移动端 ===== */
+/* ===== 移动端：顶部栏 + 播放/订阅两页（参考江苏移动 IPTV 布局，深色沿用） ===== */
 @media (max-width: 768px) {
-  #sidebar {
-    position: fixed; left: 0; top: 0; bottom: 0; box-shadow: 4px 0 20px rgba(0,0,0,.5);
+  body { flex-direction: column; }
+  #mobile-topbar {
+    display: flex; align-items: center; gap: 10px; flex: 0 0 auto;
+    padding: 10px 14px; background: #0f3460; border-bottom: 1px solid #1a4a7a;
   }
-  #sidebar.collapsed { margin-left: calc(-1 * clamp(220px, 30vw, 280px)); }
-  #sidebar-toggle-float { display: block; }
-  #channel-name-overlay { font-size: 12px; top: 50px; }
+  #mobile-topbar .brand { font-size: 16px; font-weight: 600; color: #e94560; letter-spacing: 1px; }
+  #mobile-topbar .brand .version { font-size: 11px; font-weight: 400; color: #a0a0c0; letter-spacing: 0; margin-left: 6px; }
+  #mobile-topbar .tabs { margin-left: auto; display: flex; gap: 6px; }
+  #mobile-topbar .tab-btn {
+    border: 1px solid #1a4a7a; background: transparent; color: #a0c0e0;
+    padding: 6px 18px; border-radius: 16px; font-size: 14px; cursor: pointer;
+  }
+  #mobile-topbar .tab-btn.active { background: #e94560; border-color: #e94560; color: #fff; }
+  /* 播放页：播放器在上（16:9），频道目录在下 */
+  #main { order: 1; flex: 0 0 auto; }
+  #player-area { aspect-ratio: 16 / 9; flex: none; }
+  #sidebar {
+    order: 2; position: static; width: 100%; min-width: 0; flex: 1; min-height: 0;
+    border-right: none; box-shadow: none;
+  }
+  #sidebar.collapsed { margin-left: 0; }
+  .sidebar-header { display: none; }
+  #sidebar-toggle-float { display: none !important; }
+  /* 播放页隐藏订阅区；订阅页隐藏播放器与频道区 */
+  body[data-mobile-tab="play"] .sub-section { display: none; }
+  body[data-mobile-tab="subs"] #main { display: none; }
+  body[data-mobile-tab="subs"] .channel-section,
+  body[data-mobile-tab="subs"] #channel-count,
+  body[data-mobile-tab="subs"] #channel-list { display: none; }
+  body[data-mobile-tab="subs"] .sub-section { overflow-y: auto; }
+  /* 分组折叠头 */
+  .group-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; font-size: 13px; font-weight: 600; color: #a0c0e0;
+    background: rgba(15,52,96,.55); border-bottom: 1px solid rgba(15,52,96,.5);
+    cursor: pointer; list-style: none;
+  }
+  .group-header .group-count { font-weight: 400; color: #7a7a9a; margin-left: 6px; }
+  .group-header .group-arrow { color: #7a7a9a; transition: transform .2s; }
+  .group-header.collapsed .group-arrow { transform: rotate(-90deg); }
+  #channel-name-overlay { font-size: 12px; top: 12px; }
   /* 触摸友好：增大频道项点击区域，缩小缩略图与字体 */
   .channel-item { padding: 12px 14px; }
   .channel-logo { width: 36px; height: 36px; min-width: 36px; }
@@ -185,14 +223,22 @@ body {
 }
 </style>
 </head>
-<body>
+<body data-mobile-tab="play">
+
+<header id="mobile-topbar">
+  <div class="brand">IPTV Live<span class="version">__VERSION__</span></div>
+  <nav class="tabs">
+    <button type="button" class="tab-btn active" id="tab-play">播放</button>
+    <button type="button" class="tab-btn" id="tab-subs">订阅</button>
+  </nav>
+</header>
 
 <aside id="sidebar">
   <div class="sidebar-header">
     <h1>IPTV Live<span class="version">__VERSION__</span></h1>
     <button id="toggle-sidebar" title="收起侧边栏">☰</button>
   </div>
-  <div class="sidebar-section">
+  <div class="sidebar-section sub-section">
     <div id="playlists" class="playlists" hidden></div>
     <div class="url-row" id="url-row">
       <input type="text" id="url-input" placeholder="播放列表 URL">
@@ -204,7 +250,7 @@ body {
     <label class="file-label" for="file-input">📂 上传本地播放列表 (.m3u / .m3u8)</label>
     <input type="file" id="file-input" accept=".m3u,.m3u8" hidden>
   </div>
-  <div class="sidebar-section">
+  <div class="sidebar-section channel-section">
     <input type="text" id="search-input" placeholder="🔍 搜索频道...">
     <select id="group-select">
       <option value="">全部分组</option>
@@ -321,6 +367,7 @@ body {
     });
   }
   var currentPlaylistName = '';
+  var collapsedGroups = {}; // 移动端频道分组折叠状态（桌面不使用）
 
   /* ===== 工具函数 ===== */
   function proxyUrl(u) {
@@ -658,7 +705,7 @@ body {
       return;
     }
     var frag = document.createDocumentFragment();
-    for (var i = 0; i < list.length; i++) {
+    function appendChannel(ch) {
       (function(ch) {
         var li = document.createElement('li');
         li.className = 'channel-item' + (currentChannel && currentChannel._key === ch._key ? ' active' : '');
@@ -700,7 +747,41 @@ body {
 
         li.addEventListener('click', function() { playChannel(ch, 0); });
         frag.appendChild(li);
-      })(list[i]);
+      })(ch);
+    }
+    // 移动端（无搜索词时）按分组折叠渲染；桌面端与搜索时保持平铺
+    var keyword = searchInput.value.trim();
+    if (isMobile && !keyword) {
+      var groupOrder = [], groupMap = {};
+      for (var i = 0; i < list.length; i++) {
+        var g = list[i].group || '未分组';
+        if (!groupMap[g]) { groupMap[g] = []; groupOrder.push(g); }
+        groupMap[g].push(list[i]);
+      }
+      groupOrder.forEach(function(g) {
+        var collapsed = !!collapsedGroups[g];
+        var head = document.createElement('li');
+        head.className = 'group-header' + (collapsed ? ' collapsed' : '');
+        var title = document.createElement('span');
+        title.textContent = g;
+        var count = document.createElement('span');
+        count.className = 'group-count';
+        count.textContent = groupMap[g].length;
+        title.appendChild(count);
+        var arrow = document.createElement('span');
+        arrow.className = 'group-arrow';
+        arrow.textContent = '▾';
+        head.appendChild(title);
+        head.appendChild(arrow);
+        head.addEventListener('click', function() {
+          collapsedGroups[g] = !collapsedGroups[g];
+          renderChannelList();
+        });
+        frag.appendChild(head);
+        if (!collapsed) groupMap[g].forEach(appendChannel);
+      });
+    } else {
+      list.forEach(appendChannel);
     }
     channelList.appendChild(frag);
   }
@@ -862,6 +943,21 @@ body {
       items[i].classList.toggle('active', items[i].getAttribute('data-key') === ch._key);
     }
   }
+
+  /* ===== 移动端播放/订阅切换（桌面顶部栏隐藏，不影响） ===== */
+  var tabPlay = document.getElementById('tab-play');
+  var tabSubs = document.getElementById('tab-subs');
+  function setMobileTab(tab) {
+    document.body.setAttribute('data-mobile-tab', tab);
+    tabPlay.classList.toggle('active', tab === 'play');
+    tabSubs.classList.toggle('active', tab === 'subs');
+  }
+  tabPlay.addEventListener('click', function() { setMobileTab('play'); });
+  tabSubs.addEventListener('click', function() { setMobileTab('subs'); });
+  // 移动端在订阅页点选播放列表后自动回播放页
+  playlistWrap.addEventListener('click', function(e) {
+    if (isMobile && e.target.classList && e.target.classList.contains('playlist-btn')) setMobileTab('play');
+  });
 
   /* ===== 事件绑定 ===== */
   // 侧边栏：10 秒内无点击自动隐藏（任意点击重置倒计时；保留手动收起与浮动展开）
