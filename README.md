@@ -191,7 +191,7 @@ docker run -d -p 19890:19890 --env-file playlist.env iptvlive:latest
 
 - **后端**：Go 标准库（net/http / net/url / crypto/tls / crypto/aes / embed），零外部依赖，经 go:embed 将静态资源编译进二进制，Docker 镜像基于 scratch 最小化
 - **前端**：单文件 HTML + 内联 CSS/JS，[hls.js](https://github.com/video-dev/hls.js/)（本地引入）；自建直播控制条（播放/暂停、音量、画面比例、全屏），无第三方 UI 库
-- **代理端点**：`/playlist?id=<n>`（按 id 代理内置列表）、`/proxy?url=<encodeURIComponent(目标URL)>`（通用代理）、`/stream?s=<AES密文>`（重写后下发的加密流地址，后端解密后代理）；`/config` 返回内置列表 `{id,name}`（不含 url），`/health` 健康检查
+- **代理端点**：`/playlist?id=<n>`（按 id 代理内置列表）、`/proxy?url=<encodeURIComponent(目标URL)>`（通用代理）、`/stream?s=<AES密文>`（重写后下发的加密流地址，后端解密后代理）；`/config` 返回内置列表 `{id,name}`（不含 url），`/specs?s=<分片AES密文>` 后端 Range 拉分片头部解析 TS 播放规格（编码/profile/帧率/音频，移动端规格行用，起播后延迟异步探测不影响播放），`/health` 健康检查
   - 自动跟随 301/302/303/307/308 重定向（最多 5 次跳转，支持相对路径 Location）
   - 按目标同域改写 Referer 规避防盗链 403；不再转发客户端 Cookie
   - SSRF 防护：连接前校验目标 IP，默认拦截内网/保留地址与云元数据；内网源用 `ALLOW_PRIVATE_TARGETS` 白名单（IP/CIDR+端口）放行，服务端配置的内置源（`PLAYLISTS`）为可信源自动放行其分片，回环/链路本地/元数据段永不放行
