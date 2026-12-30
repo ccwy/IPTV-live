@@ -14,8 +14,8 @@ RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w -X main.version=${VERSION}
 FROM scratch
 COPY --from=builder /iptv-live /iptv-live
 
-# 内置播放列表（JSON数组，空默认值，运行时通过 -e PLAYLISTS='[...]' 覆盖）
-ENV PLAYLISTS=
+# 内置播放列表（JSON数组，默认咪咕源，运行时通过 -e PLAYLISTS='[...]' 覆盖）
+ENV PLAYLISTS='[{"name":"咪咕","url":"migu://"}]'
 # 上游 User-Agent：默认 AptvPlayer/1.5.13（APTV 真实 UA），可覆盖；留空则用默认
 ENV UPSTREAM_UA=""
 # 日志级别：debug/info/warn/error/off，默认 info（避免逐请求日志堆积）

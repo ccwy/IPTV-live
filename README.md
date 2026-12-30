@@ -4,7 +4,9 @@
 
 ## 功能
 
-- 解析并播放 M3U/M3U8 播放列表（内置列表通过 `PLAYLISTS` 环境变量配置，未设置则列表为空）
+- 解析并播放 M3U/M3U8 播放列表（内置列表通过 `PLAYLISTS` 环境变量配置，Docker 镜像与群晖 SPK 默认内置咪咕源 `migu://`）
+- 内置咪咕源：服务端动态取流，默认高清 720p、失败自动降标清（需境内出口 IP）
+- 版本号显示：后端启动日志与前端左上角标题旁显示当前版本
 - 内置 CORS 代理服务器，解决浏览器跨域限制
 - 自动重写 M3U8 中的媒体段、子播放列表、密钥 URI，全部改写为 `/stream` 加密代理地址（真实源地址不下发前端）
 - 支持 Range 请求透传（视频 seek）
@@ -94,7 +96,7 @@ services:
       - "8883:19890"                  # 左侧为 NAS 访问端口，可按需修改
     environment:
       # 内置播放列表（JSON 数组，每项含 name 和 url）
-      PLAYLISTS: '[{"name":"IPTV-Global","url":"https://iptv-org.github.io/iptv/index.m3u"},{"name":"CCTV","url":"https://example.com/cctv.m3u"},{"name":"港澳台","url":"https://example.com/hk-mo-tw.m3u"}]'
+      PLAYLISTS: '[{"name":"咪咕","url":"migu://"},{"name":"IPTV-Global","url":"https://iptv-org.github.io/iptv/index.m3u"},{"name":"CCTV","url":"https://example.com/cctv.m3u"},{"name":"港澳台","url":"https://example.com/hk-mo-tw.m3u"}]'
       # PORT: "19890"                 # 容器内端口，默认 19890；修改时需同步端口映射右侧
       # 放行内网/保留地址（关闭 SSRF 防护），默认 false；代理同网段 NAS 直播源时设为 true
       # ALLOW_PRIVATE_TARGETS: "192.168.1.10:8080"  # 内网源白名单 IP/CIDR[:端口]，逗号分隔
@@ -119,7 +121,7 @@ services:
 注意事项：
 
 - YAML 中 JSON 字符串需用**单引号**包裹，内部双引号无需转义
-- `PLAYLISTS` 控制侧边栏内置列表按钮，未设置则内置列表为空
+- `PLAYLISTS` 控制侧边栏内置列表按钮；Docker 镜像与群晖 SPK 默认值为咪咕源 `[{"name":"咪咕","url":"migu://"}]`，自行设置则整体覆盖
 - 格式非法时不会导致服务崩溃，仅在日志输出警告并忽略
 - 启动后访问 `http://<NAS-IP>:8883` 即可观看
 
@@ -147,7 +149,7 @@ docker run -d -p 19890:19890 --env-file playlist.env iptvlive:latest
 
 说明：
 
-- `PLAYLISTS` 控制侧边栏内置列表按钮，未设置则内置列表为空
+- `PLAYLISTS` 控制侧边栏内置列表按钮；Docker 镜像与群晖 SPK 默认值为咪咕源 `[{"name":"咪咕","url":"migu://"}]`，自行设置则整体覆盖
 - `PLAYLISTS` 格式非法时不会导致服务崩溃，仅在日志输出警告并忽略
 - 加载优先级：上次使用的 URL（localStorage） > 内置列表第一项；都未设置则输入框留空，手动输入即可
 
@@ -157,7 +159,7 @@ docker run -d -p 19890:19890 --env-file playlist.env iptvlive:latest
 
 | 变量 | 说明 | 默认值 | 示例 |
 |---|---|---|---|
-| `PLAYLISTS` | 内置播放列表（JSON 数组，每项含 `name`/`url`） | 空（内置列表为空） | `-e PLAYLISTS='[{"name":"CCTV","url":"https://example.com/cctv.m3u"}]'` |
+| `PLAYLISTS` | 内置播放列表（JSON 数组，每项含 `name`/`url`） | `[{"name":"咪咕","url":"migu://"}]`（Docker/SPK） | `-e PLAYLISTS='[{"name":"CCTV","url":"https://example.com/cctv.m3u"}]'` |
 | `PORT` | 容器内监听端口（需与端口映射右侧一致） | `19890` | `-e PORT=3000` |
 | `UPSTREAM_UA` | 上游请求的 User-Agent；留空则用 APTV 真实 UA | `AptvPlayer/1.5.13` | `-e UPSTREAM_UA="iPhone"` |
 | `ALLOW_PRIVATE_TARGETS` | 内网目标白名单，逗号分隔，每项 IP 或 CIDR 可带端口（如 `192.168.1.10:8080,192.168.1.0/24:554`）；回环/链路本地/元数据段永不放行 | 空 | `-e ALLOW_PRIVATE_TARGETS=192.168.1.10:8080` |
@@ -182,7 +184,7 @@ docker run -d -p 19890:19890 --env-file playlist.env iptvlive:latest
 
 - 本地构建：`./dsm7/build-all.sh . 1.5.13`（产物在 `dsm7/*.spk`）
 - 安装：DSM 套件中心 → 手动安装 → 上传对应架构 SPK，访问 `http://<NAS-IP>:19890`
-- 配置：`/var/packages/iptvlive/var/config/iptvlive.env`
+- 配置：`/var/packages/iptvlive/var/config/iptvlive.env`（安装向导源1 默认咪咕源 `migu://`，env 模板默认同）
 - 详见 [dsm7/README.md](dsm7/README.md)
 
 ## 技术栈
