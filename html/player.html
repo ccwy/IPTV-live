@@ -1152,9 +1152,32 @@ body {
   }
   function showControlsAuto() { showControls(); scheduleHide(); }
 
+  // 直播边缘：seekable 末尾；落后较多时先 seek 到边缘附近再播，避免从过期缓冲恢复闪烁卡顿
+  function liveEdge() {
+    try {
+      if (video.seekable && video.seekable.length) {
+        var end = video.seekable.end(video.seekable.length - 1);
+        if (isFinite(end)) return end;
+      }
+    } catch (e) {}
+    return null;
+  }
+  function seekToLiveEdgeIfBehind(threshold) {
+    var end = liveEdge();
+    if (end !== null && end - video.currentTime > threshold) {
+      try { video.currentTime = Math.max(video.currentTime, end - 3); } catch (e) {}
+    }
+  }
+  function resumePlayback() {
+    seekToLiveEdgeIfBehind(6);
+    var p = video.play();
+    if (p && p.catch) p.catch(function() {});
+  }
+
   // 播放/暂停：仅按钮触发，点击视频画面不触发任何播放控制
+  // 暂停较久落后直播边缘 >15 秒时，先 seek 到边缘附近再恢复；短暂停不 seek
   btnPlay.addEventListener('click', function() {
-    if (video.paused) { video.play().catch(function() {}); }
+    if (video.paused) { seekToLiveEdgeIfBehind(15); video.play().catch(function() {}); }
     else { video.pause(); }
   });
   video.addEventListener('play', function() { btnPlay.textContent = '⏸'; scheduleHide(); });
@@ -1198,8 +1221,13 @@ body {
   });
 
   // 全屏（兼容 Safari webkit 前缀与 iOS video 原生全屏）
+  // iPhone 原生全屏退出时系统会暂停 video；记录进入前播放状态，退出后自动恢复并 seek 直播边缘
+  var wasPlayingBeforeFullscreen = false;
   btnFullscreen.addEventListener('click', function() {
     var p;
+    if (!document.fullscreenElement && !document.webkitFullscreenElement && !video.webkitDisplayingFullscreen) {
+      wasPlayingBeforeFullscreen = !video.paused;
+    }
     if (document.fullscreenElement || document.webkitFullscreenElement) {
       if (document.exitFullscreen) document.exitFullscreen();
       else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
@@ -1221,6 +1249,12 @@ body {
   function onFullscreenChange() {
     var isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || video.webkitDisplayingFullscreen);
     btnFullscreen.textContent = isFs ? '⤢' : '⛶';
+    if (isFs) {
+      if (!video.paused) wasPlayingBeforeFullscreen = true;
+    } else if (wasPlayingBeforeFullscreen) {
+      wasPlayingBeforeFullscreen = false;
+      if (video.paused && video.currentSrc) resumePlayback();
+    }
   }
   document.addEventListener('fullscreenchange', onFullscreenChange);
   document.addEventListener('webkitfullscreenchange', onFullscreenChange);
