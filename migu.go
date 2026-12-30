@@ -262,7 +262,7 @@ func miguPlayURLFor(pid string) (string, error) {
 
 func miguFetchPlayURL(pid string) (string, error) {
 	ts := time.Now().UnixMilli()
-	params := fmt.Sprintf("?sign=%s&rateType=%d&contId=%s&timestamp=%d&salt=%s&flvEnable=true&super4k=true&h265N=true",
+	params := fmt.Sprintf("?sign=%s&rateType=%d&contId=%s&timestamp=%d&salt=%s&flvEnable=false&super4k=false&h265N=false",
 		miguSign(ts, pid), miguRateType, pid, ts, miguSalt)
 	headers := map[string]string{
 		"AppVersion":             "2600037000",

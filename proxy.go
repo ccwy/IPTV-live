@@ -719,7 +719,7 @@ func fetchUpstreamClient(rec *responseRecorder, r *http.Request, targetUrlStr st
 		return
 	}
 
-	logInfof("[PROXY] 上游响应 status=%d content-type=%s host=%s path=%s", resp.StatusCode, resp.Header.Get("Content-Type"), target.Host, target.Path)
+	logDebugf("[PROXY] 上游响应 status=%d content-type=%s host=%s path=%s", resp.StatusCode, resp.Header.Get("Content-Type"), target.Host, target.Path)
 
 	// 判断是否需要重写 m3u8 内容（Content-Type 或 URL 后缀）
 	contentType := resp.Header.Get("Content-Type")
