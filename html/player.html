@@ -165,7 +165,7 @@ body {
 .status-ok { color: #51cf66; }
 /* ===== 移动端：顶部栏 + 播放/订阅两页（参考江苏移动 IPTV 布局，深色沿用） ===== */
 @media (max-width: 768px) {
-  body { flex-direction: column; }
+  body { flex-direction: column; background: #14142b; }
   #mobile-topbar {
     display: flex; align-items: center; gap: 10px; flex: 0 0 auto;
     padding: 10px 14px; background: #0f3460; border-bottom: 1px solid #1a4a7a;
@@ -178,12 +178,16 @@ body {
     padding: 3px 12px; border-radius: 14px; font-size: 12px; line-height: 1.4; cursor: pointer;
   }
   #mobile-topbar .tab-btn.active { background: #e94560; border-color: #e94560; color: #fff; }
-  /* 播放页：播放器在上（16:9），频道目录在下 */
-  #main { order: 1; flex: 0 0 auto; }
-  #player-area { aspect-ratio: 16 / 9; flex: none; }
+  /* 播放页：播放器在上（16:9），频道目录在下；播放区/频道区各一张卡包裹（参考江苏移动） */
+  #main {
+    order: 1; flex: 0 0 auto; margin: 12px 12px 0;
+    background: #1d2947; border: 1px solid rgba(26,74,122,.55); border-bottom: none;
+    border-radius: 16px 16px 0 0; box-shadow: 0 4px 16px rgba(0,0,0,.35);
+  }
+  #player-area { aspect-ratio: 16 / 9; flex: none; border-radius: 16px 16px 0 0; }
   #sidebar {
     order: 2; position: static; width: 100%; min-width: 0; flex: 1; min-height: 0;
-    border-right: none; box-shadow: none;
+    border-right: none; box-shadow: none; background: transparent;
   }
   #sidebar.collapsed { margin-left: 0; }
   .sidebar-header { display: none; }
@@ -194,12 +198,12 @@ body {
   body[data-mobile-tab="subs"] .channel-section,
   body[data-mobile-tab="subs"] #channel-count,
   body[data-mobile-tab="subs"] #channel-list { display: none; }
-  body[data-mobile-tab="subs"] .sub-section { overflow-y: auto; }
+  body[data-mobile-tab="subs"] .sub-section { overflow-y: auto; padding: 12px; }
   /* 分组折叠头 */
   .group-header {
     display: flex; align-items: center; justify-content: space-between;
     padding: 10px 14px; font-size: 13px; font-weight: 600; color: #a0c0e0;
-    background: rgba(15,52,96,.55); border-bottom: 1px solid rgba(15,52,96,.5);
+    background: rgba(15,52,96,.35); border-bottom: 1px solid rgba(26,74,122,.35);
     cursor: pointer; list-style: none;
   }
   .group-header .group-count { font-weight: 400; color: #7a7a9a; margin-left: 6px; }
@@ -245,10 +249,11 @@ body {
     border: 1px solid #1a4a7a; background: rgba(255,255,255,.08); color: #e0e0e0;
   }
   #mobile-idle #idle-watch { background: #fff; color: #16213e; border-color: #fff; font-weight: 600; }
-  /* 播放信息卡：直播徽章+频道名+换台/停止+播放规格 */
+  /* 播放信息：与上方播放器同属播放卡（下半部） */
   #mobile-info {
-    display: block; margin: 10px 12px 0; padding: 10px 12px;
-    background: #16213e; border: 1px solid rgba(15,52,96,.8); border-radius: 12px;
+    display: block; margin: 0 12px; padding: 10px 12px 12px;
+    background: #1d2947; border: 1px solid rgba(26,74,122,.55); border-top: none;
+    border-radius: 0 0 16px 16px; box-shadow: 0 4px 16px rgba(0,0,0,.35);
   }
   body[data-mobile-tab="subs"] #mobile-info, body[data-mobile-tab="subs"] #mobile-sub-chips { display: none; }
   #mobile-info .info-head { display: flex; align-items: center; gap: 8px; }
@@ -265,10 +270,31 @@ body {
   #mobile-info .specs { margin-top: 8px; font-size: 12px; color: #a0a0c0; cursor: pointer; }
   #mobile-info .specs .specs-detail { display: block; margin-top: 4px; color: #d0d0e0; word-break: break-all; }
   #mobile-info .specs.collapsed .specs-detail { display: none; }
-  /* 订阅 chips（搜索上方，横向滚动） */
+  /* 频道卡：订阅 chips+搜索+分组+频道列表一卡包裹 */
   #mobile-sub-chips {
-    display: flex; gap: 8px; overflow-x: auto; padding: 10px 12px 2px;
+    display: flex; gap: 8px; overflow-x: auto; margin: 12px 12px 0; padding: 12px 12px 2px;
+    background: #1d2947; border: 1px solid rgba(26,74,122,.55); border-bottom: none;
+    border-radius: 16px 16px 0 0; box-shadow: 0 4px 16px rgba(0,0,0,.35);
     scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .channel-section {
+    margin: 0 12px; padding: 10px 12px 0; background: #1d2947;
+    border-left: 1px solid rgba(26,74,122,.55); border-right: 1px solid rgba(26,74,122,.55);
+    border-bottom: none;
+  }
+  #sidebar:has(#mobile-sub-chips:empty) .channel-section {
+    margin-top: 12px; border-top: 1px solid rgba(26,74,122,.55); border-radius: 16px 16px 0 0;
+  }
+  .channel-section select { margin-bottom: 0; }
+  #channel-count {
+    margin: 0 12px; padding: 8px 12px; background: #1d2947;
+    border-left: 1px solid rgba(26,74,122,.55); border-right: 1px solid rgba(26,74,122,.55);
+    border-bottom: none;
+  }
+  #channel-list {
+    margin: 0 12px 12px; background: #1d2947;
+    border: 1px solid rgba(26,74,122,.55); border-top: none;
+    border-radius: 0 0 16px 16px; box-shadow: 0 4px 16px rgba(0,0,0,.35);
   }
   #mobile-sub-chips::-webkit-scrollbar { display: none; }
   #mobile-sub-chips:empty { display: none; }
