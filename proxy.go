@@ -1024,8 +1024,9 @@ func status304to200(code int) int {
 	return code
 }
 
-// rewritePlaylistLogos 把内置源台标改写为同源 /stream 令牌代理：相对/协议相对地址先按播放列表地址补全，
-// http 内网台标经服务端转发，避免 https 页面下浏览器补 https/混合内容拦截导致台标加载失败。
+// rewritePlaylistLogos 把需要代理的内置源台标改写为同源 /stream 令牌代理：相对/协议相对/http
+// 台标经服务端转发，避免 https 页面下浏览器补 https/混合内容拦截；公网 https 台标保持直连，
+// 不经 NAS 转发，避免起播时几十张台标图与分片抢出口带宽导致卡顿。
 var reTvgLogo = regexp.MustCompile(`tvg-logo="([^"]*)"`)
 
 func rewritePlaylistLogos(body []byte, playlistURL string) []byte {
@@ -1036,7 +1037,7 @@ func rewritePlaylistLogos(body []byte, playlistURL string) []byte {
 	return reTvgLogo.ReplaceAllFunc(body, func(m []byte) []byte {
 		sub := reTvgLogo.FindSubmatch(m)
 		logo := strings.TrimSpace(string(sub[1]))
-		if logo == "" || strings.HasPrefix(logo, "data:") {
+		if logo == "" || strings.HasPrefix(logo, "data:") || strings.HasPrefix(logo, "https://") {
 			return m
 		}
 		ref, err := url.Parse(logo)
