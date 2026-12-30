@@ -269,7 +269,6 @@ body {
   }
   #mobile-info .info-actions button:disabled { opacity: .4; cursor: not-allowed; }
   #mobile-info .specs { margin-top: 8px; font-size: 12px; color: #a0a0c0; cursor: pointer; }
-  #mobile-info .specs.empty { display: none; }
   #mobile-info .specs .specs-detail { display: block; margin-top: 4px; color: #d0d0e0; word-break: break-all; }
   #mobile-info .specs.collapsed .specs-detail { display: none; }
   /* 频道卡：订阅 chips+搜索+分组+频道列表一卡包裹 */
@@ -372,7 +371,7 @@ body {
       <button type="button" id="btn-next" disabled>下一台</button>
       <button type="button" id="btn-stop" disabled>停止</button>
     </div>
-    <div class="specs empty" id="specs"><span id="specs-arrow">▶</span> 播放规格 <span id="specs-state">未播放</span><span class="specs-detail" id="specs-detail"></span></div>
+    <div class="specs collapsed" id="specs"><span id="specs-arrow">▶</span> 播放规格 <span id="specs-state">未播放</span><span class="specs-detail" id="specs-detail"></span></div>
   </div>
   <div id="mobile-sub-chips"></div>
   <div class="sidebar-section channel-section">
@@ -1498,7 +1497,6 @@ body {
       specsState.textContent = '未播放';
       specsDetail.textContent = '';
       specsEl.classList.add('collapsed');
-      specsEl.classList.add('empty'); // 无有效信息整行隐藏不占位
       specsArrow.textContent = '▶';
     } else {
       specsState.textContent = '';
@@ -1689,7 +1687,7 @@ body {
     if (probed.audioBitrate) parts.push(probed.audioBitrate + ' kbps');
     if (variant && variant.bandwidth) parts.push((variant.bandwidth / 1000000).toFixed(1) + ' Mbps');
     specsDetail.textContent = parts.join(' · ');
-    specsEl.classList.toggle('empty', !parts.length); // 没获取到有效信息整行隐藏
+    specsState.textContent = parts.length ? '' : '暂无信息'; // 规格行一直显示，无信息显示状态文字
   }
   video.addEventListener('loadedmetadata', updateSpecs);
   video.addEventListener('resize', updateSpecs);
