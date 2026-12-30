@@ -15,7 +15,7 @@ services:
     environment:
       # 内置播放列表，JSON 数组格式，每项含 name（显示名称）和 url（M3U 地址）
       # 整段用单引号包裹，内部双引号无需转义；可选，不设置则内置列表为空
-      PLAYLISTS: '[{"name":"CCTV","url":"https://example.com/cctv.m3u"}]'
+      PLAYLISTS: '[{"name":"咪咕","url":"migu://"}]'
       # 容器内监听端口，默认 19890；修改时需同步上方端口映射右侧的值
       # PORT: "19890"
       # 放行内网/保留地址（关闭 SSRF 防护）。默认 false：代理禁止访问内网 IP（如 127.0.0.1、

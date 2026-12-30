@@ -37,7 +37,7 @@
           {
             "key": "wizard_name_1",
             "desc": "源1 显示名称（可选，留空取文件名）",
-            "defaultValue": "",
+            "defaultValue": "咪咕",
             "validator": {
               "allowBlank": true
             }
@@ -50,7 +50,7 @@
           {
             "key": "wizard_url_1",
             "desc": "源1 URL（可选）",
-            "defaultValue": "",
+            "defaultValue": "migu://",
             "validator": {
               "allowBlank": true
             }
