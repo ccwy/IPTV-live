@@ -171,6 +171,9 @@ func resolveUrl(relative, baseUrl string) string {
 	if strings.HasPrefix(relative, "/stream?s=") {
 		return ""
 	}
+	if strings.HasPrefix(relative, "/migu?ch=") {
+		return ""
+	}
 	relURL, err := url.Parse(relative)
 	if err != nil {
 		return ""
