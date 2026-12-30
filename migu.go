@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -33,6 +34,13 @@ const (
 )
 
 // 镜像为 scratch 无 CA 证书包，TLS 校验须与上游代理同口径（默认跳过），否则 x509 unknown authority
+// 咪咕 CDN(openresty) 302 重定向后连接复用会串话(Unsolicited response on idle channel)，流代理禁用 keep-alive
+var miguStreamClient = func() *http.Client {
+	tr := upstreamClient.Transport.(*http.Transport).Clone()
+	tr.DisableKeepAlives = true
+	return &http.Client{CheckRedirect: upstreamClient.CheckRedirect, Transport: tr}
+}()
+
 var miguHTTPClient = &http.Client{
 	Timeout:   10 * time.Second,
 	Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: upstreamInsecureSkipVerify}},
@@ -331,7 +339,10 @@ func handleMigu(w http.ResponseWriter, r *http.Request) {
 		sendJSON(rec, http.StatusBadGateway, map[string]string{"error": "咪咕取流失败: " + err.Error()})
 		return
 	}
-	proxyByTargetUrl(rec, r.WithContext(withTrustedSource(r.Context())), playURL)
+	if u, err := url.Parse(playURL); err == nil {
+		logInfof("[MIGU] 取流成功 ch=%s host=%s path=%s", ch, u.Host, u.Path)
+	}
+	proxyByTargetUrlClient(rec, r.WithContext(withTrustedSource(r.Context())), playURL, miguStreamClient)
 }
 
 func isDigits(s string) bool {
