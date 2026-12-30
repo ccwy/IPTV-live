@@ -202,7 +202,7 @@ body {
   /* 分组折叠头 */
   .group-header {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 10px 14px; font-size: 13px; font-weight: 600; color: #a0c0e0;
+    padding: 7px 12px; font-size: 13px; font-weight: 600; color: #a0c0e0;
     background: rgba(15,52,96,.35); border-bottom: 1px solid rgba(26,74,122,.35);
     cursor: pointer; list-style: none;
   }
@@ -210,10 +210,11 @@ body {
   .group-header .group-arrow { color: #7a7a9a; transition: transform .2s; }
   .group-header.collapsed .group-arrow { transform: rotate(-90deg); }
   #channel-name-overlay { font-size: 12px; top: 12px; }
-  /* 触摸友好：增大频道项点击区域，缩小缩略图与字体 */
-  .channel-item { padding: 12px 14px; }
-  .channel-logo { width: 36px; height: 36px; min-width: 36px; }
-  .channel-name { font-size: 12px; }
+  /* 频道项紧凑化：一屏多显示频道（分组行与分组头重复，移动端隐藏） */
+  .channel-item { padding: 6px 12px; }
+  .channel-logo { width: 28px; height: 28px; min-width: 28px; font-size: 13px; }
+  .channel-name { font-size: 13px; }
+  .channel-group { display: none; }
   /* 按钮进一步缩小 */
   .btn { padding: 4px 10px; font-size: 12px; }
   .playlist-btn { padding: 3px 8px; font-size: 11px; }
@@ -251,7 +252,7 @@ body {
   #mobile-idle #idle-watch { background: #fff; color: #16213e; border-color: #fff; font-weight: 600; }
   /* 播放信息：与上方播放器同属播放卡（下半部） */
   #mobile-info {
-    display: block; margin: 0 12px; padding: 10px 12px 12px;
+    display: block; flex: 0 0 auto; margin: 0 12px; padding: 8px 12px 10px;
     background: #1d2947; border: 1px solid rgba(26,74,122,.55); border-top: none;
     border-radius: 0 0 16px 16px; box-shadow: 0 4px 16px rgba(0,0,0,.35);
   }
@@ -268,30 +269,36 @@ body {
   }
   #mobile-info .info-actions button:disabled { opacity: .4; cursor: not-allowed; }
   #mobile-info .specs { margin-top: 8px; font-size: 12px; color: #a0a0c0; cursor: pointer; }
+  #mobile-info .specs.empty { display: none; }
   #mobile-info .specs .specs-detail { display: block; margin-top: 4px; color: #d0d0e0; word-break: break-all; }
   #mobile-info .specs.collapsed .specs-detail { display: none; }
   /* 频道卡：订阅 chips+搜索+分组+频道列表一卡包裹 */
   #mobile-sub-chips {
-    display: flex; gap: 8px; overflow-x: auto; margin: 12px 12px 0; padding: 12px 12px 2px;
+    display: flex; flex: 0 0 auto; gap: 8px; overflow-x: auto; margin: 12px 12px 0; padding: 9px 12px 2px;
     background: #1d2947; border: 1px solid rgba(26,74,122,.55); border-bottom: none;
     border-radius: 16px 16px 0 0; box-shadow: 0 4px 16px rgba(0,0,0,.35);
     scrollbar-width: none; -webkit-overflow-scrolling: touch;
   }
   .channel-section {
-    margin: 0 12px; padding: 10px 12px 0; background: #1d2947;
+    display: flex; gap: 8px; flex: 0 0 auto;
+    margin: 0 12px; padding: 8px 12px 0; background: #1d2947;
     border-left: 1px solid rgba(26,74,122,.55); border-right: 1px solid rgba(26,74,122,.55);
     border-bottom: none;
   }
+  .channel-section #search-input { flex: 1; min-width: 0; margin-bottom: 0; }
+  .channel-section #group-select { flex: 0 0 38%; width: auto; }
   #sidebar:has(#mobile-sub-chips:empty) .channel-section {
     margin-top: 12px; border-top: 1px solid rgba(26,74,122,.55); border-radius: 16px 16px 0 0;
   }
   .channel-section select { margin-bottom: 0; }
   #channel-count {
-    margin: 0 12px; padding: 8px 12px; background: #1d2947;
+    flex: 0 0 auto;
+    margin: 0 12px; padding: 5px 12px; font-size: 11px; background: #1d2947;
     border-left: 1px solid rgba(26,74,122,.55); border-right: 1px solid rgba(26,74,122,.55);
     border-bottom: none;
   }
   #channel-list {
+    flex: 1 1 auto; min-height: 0;
     margin: 0 12px 12px; background: #1d2947;
     border: 1px solid rgba(26,74,122,.55); border-top: none;
     border-radius: 0 0 16px 16px; box-shadow: 0 4px 16px rgba(0,0,0,.35);
@@ -365,7 +372,7 @@ body {
       <button type="button" id="btn-next" disabled>下一台</button>
       <button type="button" id="btn-stop" disabled>停止</button>
     </div>
-    <div class="specs" id="specs"><span id="specs-arrow">▶</span> 播放规格 <span id="specs-state">未播放</span><span class="specs-detail" id="specs-detail"></span></div>
+    <div class="specs empty" id="specs"><span id="specs-arrow">▶</span> 播放规格 <span id="specs-state">未播放</span><span class="specs-detail" id="specs-detail"></span></div>
   </div>
   <div id="mobile-sub-chips"></div>
   <div class="sidebar-section channel-section">
@@ -1487,6 +1494,7 @@ body {
       specsState.textContent = '未播放';
       specsDetail.textContent = '';
       specsEl.classList.add('collapsed');
+      specsEl.classList.add('empty'); // 无有效信息整行隐藏不占位
       specsArrow.textContent = '▶';
     } else {
       specsState.textContent = '';
@@ -1603,6 +1611,7 @@ body {
     if (ac) parts.push(ac);
     if (variant && variant.bandwidth) parts.push((variant.bandwidth / 1000000).toFixed(1) + ' Mbps');
     specsDetail.textContent = parts.join(' · ');
+    specsEl.classList.toggle('empty', !parts.length); // 没获取到有效信息整行隐藏
   }
   video.addEventListener('loadedmetadata', updateSpecs);
   video.addEventListener('resize', updateSpecs);
