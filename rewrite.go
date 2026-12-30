@@ -37,7 +37,7 @@ func isM3U8ContentType(contentType string) bool {
 }
 
 // 视频分片和密钥的 URL 后缀白名单（Path 不含 query，后缀匹配可靠）
-var streamSegmentExts = []string{".ts", ".m4s", ".cmfv", ".mp4", ".key", ".aac"}
+var streamSegmentExts = []string{".ts", ".m4s", ".cmfv", ".mp4", ".key", ".aac", ".png", ".jpg", ".jpeg", ".gif", ".webp"}
 
 // isMediaContentType 媒体内容类型白名单：只有这些类型才会被原样透传给浏览器，其余一律降级为
 // application/octet-stream。采用白名单（而非黑名单）——不在名单内的一律视为不安全，从根本上
@@ -51,7 +51,8 @@ func isMediaContentType(ct string) bool {
 		return true
 	}
 	switch base {
-	case "application/octet-stream", "binary/octet-stream",
+	case "image/png", "image/jpeg", "image/gif", "image/webp", // 台标（不含 svg，防反射 XSS）
+		"application/octet-stream", "binary/octet-stream",
 		"application/vnd.apple.mpegurl", "application/x-mpegurl", "application/mpegurl":
 		return true
 	}
