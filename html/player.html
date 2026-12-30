@@ -157,6 +157,8 @@ body {
 #btn-aspect { margin-left: auto; font-size: clamp(11px, 1.6vw, 13px); }
 /* 移动端顶部栏（桌面隐藏） */
 #mobile-topbar { display: none; }
+/* 移动端新增元素（桌面隐藏） */
+#mobile-idle, #mobile-info, #mobile-sub-chips, .sub-cards, .sub-cards-title { display: none; }
 .group-header { display: none; }
 .status-loading { color: #e94560; }
 .status-error { color: #ff0000; }
@@ -173,7 +175,7 @@ body {
   #mobile-topbar .tabs { margin-left: auto; display: flex; gap: 6px; }
   #mobile-topbar .tab-btn {
     border: 1px solid #1a4a7a; background: transparent; color: #a0c0e0;
-    padding: 6px 18px; border-radius: 16px; font-size: 14px; cursor: pointer;
+    padding: 3px 12px; border-radius: 14px; font-size: 12px; line-height: 1.4; cursor: pointer;
   }
   #mobile-topbar .tab-btn.active { background: #e94560; border-color: #e94560; color: #fff; }
   /* 播放页：播放器在上（16:9），频道目录在下 */
@@ -225,6 +227,81 @@ body {
   #btn-aspect { font-size: 12px; min-width: 44px; padding: 9px 6px; text-align: center; }
   #volume-slider { width: 64px; height: 4px; }
   #line-select { padding: 3px 4px; font-size: 11px; }
+
+  /* 未播放占位卡（覆盖播放器区） */
+  #mobile-idle {
+    display: flex; flex-direction: column; justify-content: center; gap: 8px;
+    position: absolute; inset: 0; z-index: 12; padding: 18px;
+    background: linear-gradient(135deg, #16213e, #0f3460 70%, #1a1a2e);
+  }
+  #mobile-idle.hidden { display: none; }
+  #mobile-idle:not(.hidden) ~ #player-controls { display: none; }
+  #mobile-idle .idle-live { color: #e94560; font-size: 12px; }
+  #mobile-idle .idle-title { font-size: 26px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #mobile-idle .idle-sub { font-size: 12px; color: #a0a0c0; }
+  #mobile-idle .idle-actions { display: flex; gap: 8px; margin-top: 6px; }
+  #mobile-idle .idle-actions button {
+    font-size: 12px; padding: 4px 12px; height: 28px; border-radius: 14px; cursor: pointer;
+    border: 1px solid #1a4a7a; background: rgba(255,255,255,.08); color: #e0e0e0;
+  }
+  #mobile-idle #idle-watch { background: #fff; color: #16213e; border-color: #fff; font-weight: 600; }
+  /* 播放信息卡：直播徽章+频道名+换台/停止+播放规格 */
+  #mobile-info {
+    display: block; margin: 10px 12px 0; padding: 10px 12px;
+    background: #16213e; border: 1px solid rgba(15,52,96,.8); border-radius: 12px;
+  }
+  body[data-mobile-tab="subs"] #mobile-info, body[data-mobile-tab="subs"] #mobile-sub-chips { display: none; }
+  #mobile-info .info-head { display: flex; align-items: center; gap: 8px; }
+  #mobile-info .live-badge {
+    background: #e94560; color: #fff; font-size: 11px; padding: 1px 7px; border-radius: 4px; flex: 0 0 auto;
+  }
+  #mobile-info .info-name { font-size: 14px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #mobile-info .info-actions { display: flex; gap: 8px; margin-top: 8px; }
+  #mobile-info .info-actions button {
+    font-size: 12px; padding: 3px 12px; height: 26px; border-radius: 13px; cursor: pointer;
+    border: 1px solid #1a4a7a; background: #0f3460; color: #a0c0e0;
+  }
+  #mobile-info .info-actions button:disabled { opacity: .4; cursor: not-allowed; }
+  #mobile-info .specs { margin-top: 8px; font-size: 12px; color: #a0a0c0; cursor: pointer; }
+  #mobile-info .specs .specs-detail { display: block; margin-top: 4px; color: #d0d0e0; word-break: break-all; }
+  #mobile-info .specs.collapsed .specs-detail { display: none; }
+  /* 订阅 chips（搜索上方，横向滚动） */
+  #mobile-sub-chips {
+    display: flex; gap: 8px; overflow-x: auto; padding: 10px 12px 2px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  #mobile-sub-chips::-webkit-scrollbar { display: none; }
+  #mobile-sub-chips:empty { display: none; }
+  #mobile-sub-chips .sub-chip {
+    flex: 0 0 auto; font-size: 12px; padding: 3px 12px; height: 26px; border-radius: 13px; cursor: pointer;
+    border: 1px solid #1a4a7a; background: #0f3460; color: #a0c0e0; white-space: nowrap;
+  }
+  #mobile-sub-chips .sub-chip.active { background: #e94560; border-color: #e94560; color: #fff; }
+  /* 订阅页：添加区在上，订阅卡片在下占主要空间 */
+  body[data-mobile-tab="subs"] .sub-section { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .sub-section #url-row { order: 1; } .sub-section #pw-row { order: 2; }
+  .sub-section .file-label { order: 3; } .sub-section #playlists { order: 4; }
+  body[data-mobile-tab="subs"] #playlists { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 14px; margin-bottom: 0; }
+  body[data-mobile-tab="subs"] .playlists-title, body[data-mobile-tab="subs"] .playlists-list { display: none; }
+  .sub-cards-title { display: block; font-size: 13px; font-weight: 600; color: #a0c0e0; margin-bottom: 10px; }
+  .sub-cards { display: block; overflow-y: auto; flex: 1; min-height: 0; }
+  .sub-card {
+    position: relative; padding: 14px; margin-bottom: 12px; cursor: pointer;
+    background: #16213e; border: 1px solid rgba(15,52,96,.8); border-radius: 12px;
+  }
+  .sub-card.active { border-color: #e94560; }
+  .sub-card .sub-name { font-size: 15px; font-weight: 600; color: #fff; padding-right: 64px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub-card .sub-summary { font-size: 12px; color: #7a7a9a; margin-top: 4px; }
+  .sub-card .sub-del {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    font-size: 11px; padding: 3px 10px; height: 24px; border-radius: 6px; cursor: pointer;
+    border: 1px solid #3a3a5a; background: transparent; color: #a0a0c0;
+  }
+  .sub-card .sub-check {
+    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    width: 24px; height: 24px; border-radius: 50%; background: #2ecc71; color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700;
+  }
 }
 </style>
 </head>
@@ -255,6 +332,16 @@ body {
     <label class="file-label" for="file-input">📂 上传本地播放列表 (.m3u / .m3u8)</label>
     <input type="file" id="file-input" accept=".m3u,.m3u8" hidden>
   </div>
+  <div id="mobile-info">
+    <div class="info-head"><span class="live-badge">直播</span><span class="info-name" id="info-name">未播放</span></div>
+    <div class="info-actions">
+      <button type="button" id="btn-prev" disabled>上一台</button>
+      <button type="button" id="btn-next" disabled>下一台</button>
+      <button type="button" id="btn-stop" disabled>停止</button>
+    </div>
+    <div class="specs" id="specs"><span id="specs-arrow">▶</span> 播放规格 <span id="specs-state">未播放</span><span class="specs-detail" id="specs-detail"></span></div>
+  </div>
+  <div id="mobile-sub-chips"></div>
   <div class="sidebar-section channel-section">
     <input type="text" id="search-input" placeholder="🔍 搜索频道...">
     <select id="group-select">
@@ -271,6 +358,15 @@ body {
   <button id="sidebar-toggle-float" title="展开侧边栏">☰</button>
   <div id="player-area">
     <video id="video" autoplay playsinline></video>
+    <div id="mobile-idle">
+      <div class="idle-live">● 未播放</div>
+      <div class="idle-title" id="idle-title">IPTV Live</div>
+      <div class="idle-sub" id="idle-sub">选择频道开始观看</div>
+      <div class="idle-actions">
+        <button type="button" id="idle-watch">▶ 观看直播</button>
+        <button type="button" id="idle-search">搜索频道</button>
+      </div>
+    </div>
     <div id="channel-name-overlay"></div>
     <div id="player-controls">
       <button id="btn-play" title="播放/暂停">▶</button>
@@ -305,6 +401,22 @@ body {
   var video = document.getElementById('video');
   var channelNameOverlay = document.getElementById('channel-name-overlay');
   var lineSelect = document.getElementById('line-select');
+  var mobileIdle = document.getElementById('mobile-idle');
+  var idleTitle = document.getElementById('idle-title');
+  var idleSub = document.getElementById('idle-sub');
+  var infoName = document.getElementById('info-name');
+  var btnPrev = document.getElementById('btn-prev');
+  var btnNext = document.getElementById('btn-next');
+  var btnStop = document.getElementById('btn-stop');
+  var specsEl = document.getElementById('specs');
+  var specsArrow = document.getElementById('specs-arrow');
+  var specsState = document.getElementById('specs-state');
+  var specsDetail = document.getElementById('specs-detail');
+  var subChips = document.getElementById('mobile-sub-chips');
+  var activePlaylistKey = '';
+  var mobilePlaying = false;
+  var specsVariants = [];   // 当前频道主清单 EXT-X-STREAM-INF 变体（iOS 原生路径靠它显示编码）
+  var specsFetchSeq = 0;
 
   // 状态
   var allChannels = [];
@@ -574,6 +686,7 @@ body {
         var channels = parseM3U(text);
         if (channels.length === 0) throw new Error('未解析到任何频道');
         allChannels = channels; currentChannel = null; hideLineSwitch();
+        if (isMobile) mobileStopPlayback();
         currentPlaylistName = name || '';
         buildGroupSelect();
         renderChannelList();
@@ -852,11 +965,14 @@ body {
     ch.lineIndex = lineIdx;
     ch.url = ch.lines[lineIdx].url;
     currentChannel = ch;
+    mobilePlaying = true;
+    updateMobilePlayUI();
     destroyHls();
     if (!isFailover) triedLines = {};
     triedLines[lineIdx] = true;
     var lineSuffix = ch.lines.length > 1 ? (' · 线路' + (lineIdx + 1) + '/' + ch.lines.length) : '';
     var streamUrl = proxyUrl(ch.url);
+    if (isMobile) fetchSpecsFromPlaylist(streamUrl);
     showChannelName(ch.name + lineSuffix);
     renderLineSwitch(ch);
     setStatus('正在连接: ' + ch.name + lineSuffix, 'status-loading');
@@ -908,6 +1024,7 @@ body {
         setStatus('缓冲中: ' + ch.name + lineSuffix, 'status-loading');
         // 不立即 play：零缓冲起播会卡住，卡住期间落后直播边缘触发 seek 跳转；等 FRAG_BUFFERED 缓冲满1片后再播
       });
+      hls.on(Hls.Events.LEVEL_SWITCHED, function() { updateSpecs(); });
       hls.on(Hls.Events.FRAG_BUFFERED, function() {
         if (!playbackStarted) {
           bufferedFragCount++;
@@ -961,7 +1078,7 @@ body {
   tabSubs.addEventListener('click', function() { setMobileTab('subs'); });
   // 移动端在订阅页点选播放列表后自动回播放页
   playlistWrap.addEventListener('click', function(e) {
-    if (isMobile && e.target.classList && e.target.classList.contains('playlist-btn')) setMobileTab('play');
+    if (isMobile && e.target.classList && (e.target.classList.contains('playlist-btn') || e.target.closest('.sub-card'))) setMobileTab('play');
   });
 
   /* ===== 事件绑定 ===== */
@@ -1183,6 +1300,7 @@ body {
     var channels = parseM3U(rewritten);
     if (channels.length === 0) { setStatus('未解析到任何频道', 'status-error'); return false; }
     allChannels = channels; currentChannel = null; hideLineSwitch();
+    if (isMobile) mobileStopPlayback();
     currentPlaylistName = name || '';
     buildGroupSelect();
     renderChannelList();
@@ -1208,6 +1326,7 @@ body {
         currentPlaylistName = '';
         destroyHls();
         try { video.pause(); video.removeAttribute('src'); video.load(); } catch(e) {}
+        mobilePlaying = false; updateMobilePlayUI();
         channelNameOverlay.classList.remove('show');
         if (overlayTimer) { clearTimeout(overlayTimer); overlayTimer = null; }
         buildGroupSelect();
@@ -1224,6 +1343,7 @@ body {
       // 没有任何播放列表时，清空并隐藏容器，避免删除最后一项后旧按钮残留
       playlistWrap.innerHTML = '';
       playlistWrap.hidden = true;
+      renderMobileSubs();
       return;
     }
     playlistWrap.hidden = false;
@@ -1275,15 +1395,240 @@ body {
     });
     playlistWrap.appendChild(title);
     playlistWrap.appendChild(list);
+    renderMobileSubs();
   }
 
   // 高亮当前已加载的播放列表按钮（key 不匹配时取消全部高亮）
   function setActivePlaylistBtn(key) {
+    activePlaylistKey = key || '';
     var btns = playlistWrap.querySelectorAll('.playlist-btn');
     for (var i = 0; i < btns.length; i++) {
       btns[i].classList.toggle('active', btns[i].getAttribute('data-key') === key);
     }
+    renderMobileSubs();
   }
+
+
+  /* ===== 移动端播放页/订阅页（桌面元素隐藏，不影响桌面行为） ===== */
+  function updateMobilePlayUI() {
+    var playing = mobilePlaying && !!currentChannel;
+    if (mobileIdle) mobileIdle.classList.toggle('hidden', playing);
+    if (currentChannel) {
+      idleTitle.textContent = currentChannel.name;
+      idleSub.textContent = (currentChannel.group || '未分组') + (currentPlaylistName ? ' · ' + currentPlaylistName : '');
+      infoName.textContent = currentChannel.name;
+    } else {
+      idleTitle.textContent = 'IPTV Live';
+      idleSub.textContent = '选择频道开始观看';
+      infoName.textContent = '未播放';
+    }
+    btnPrev.disabled = btnNext.disabled = btnStop.disabled = !playing;
+    if (!playing) {
+      specsState.textContent = '未播放';
+      specsDetail.textContent = '';
+      specsEl.classList.add('collapsed');
+      specsArrow.textContent = '▶';
+    } else {
+      specsState.textContent = '';
+      specsEl.classList.remove('collapsed');
+      specsArrow.textContent = '▼';
+      updateSpecs();
+    }
+  }
+  function mobileStopPlayback() {
+    mobilePlaying = false;
+    destroyHls();
+    try { video.pause(); video.removeAttribute('src'); video.load(); } catch(e) {}
+    hideLineSwitch();
+    updateMobilePlayUI();
+  }
+  function switchChannelOffset(offset) {
+    if (!currentChannel || !allChannels.length) return;
+    var list = getFilteredChannels();
+    var idx = list.indexOf(currentChannel);
+    if (idx === -1) { list = allChannels; idx = list.indexOf(currentChannel); }
+    if (idx === -1 || !list.length) return;
+    var next = list[(idx + offset + list.length) % list.length];
+    playChannel(next, 0);
+  }
+  btnPrev.addEventListener('click', function() { switchChannelOffset(-1); });
+  btnNext.addEventListener('click', function() { switchChannelOffset(1); });
+  btnStop.addEventListener('click', function() { mobileStopPlayback(); });
+  document.getElementById('idle-watch').addEventListener('click', function() {
+    var ch = currentChannel || getFilteredChannels()[0] || allChannels[0];
+    if (ch) playChannel(ch, ch.lineIndex || 0);
+  });
+  document.getElementById('idle-search').addEventListener('click', function() { searchInput.focus(); });
+  specsEl.addEventListener('click', function() {
+    var collapsed = specsEl.classList.toggle('collapsed');
+    specsArrow.textContent = collapsed ? '▶' : '▼';
+  });
+  // 播放规格探测：分辨率取 video 实际尺寸；编码/profile/帧率取 hls.js 当前 level（iOS 原生拿不到则不显示）
+  function codecName(codec) {
+    if (!codec) return '';
+    var c = String(codec).toLowerCase();
+    if (c.indexOf('avc1') === 0 || c.indexOf('avc3') === 0) {
+      var profile = c.split('.')[1] || '';
+      var p = profile.slice(0, 2);
+      var name = { '42': 'Baseline', '4d': 'Main', '58': 'Extended', '64': 'High', '6e': 'High 10', '7a': 'High 4:2:2', 'f4': 'High 4:4:4' }[p] || '';
+      return 'H.264' + (name ? ' · ' + name : '');
+    }
+    if (c.indexOf('hvc1') === 0 || c.indexOf('hev1') === 0) return 'H.265';
+    if (c.indexOf('av01') === 0) return 'AV1';
+    if (c.indexOf('vp09') === 0) return 'VP9';
+    if (c.indexOf('mp4a.40.2') === 0) return 'AAC';
+    if (c.indexOf('mp4a.40.5') === 0) return 'HE-AAC';
+    if (c.indexOf('mp4a') === 0) return 'AAC';
+    if (c.indexOf('ac-3') === 0) return 'AC3';
+    if (c.indexOf('ec-3') === 0) return 'EAC3';
+    if (c.indexOf('opus') === 0) return 'Opus';
+    return '';
+  }
+  // 额外 fetch 当前频道播放列表文本解析 EXT-X-STREAM-INF：iOS 原生 HLS 拿不到 hls.js level，
+  // 靠清单 CODECS/RESOLUTION/FRAME-RATE/BANDWIDTH 显示编码；失败静默，按可得性显示
+  function fetchSpecsFromPlaylist(streamUrl) {
+    var seq = ++specsFetchSeq;
+    specsVariants = [];
+    fetch(streamUrl).then(function(r) { return r.ok ? r.text() : ''; }).then(function(text) {
+      if (seq !== specsFetchSeq || !text) return;
+      var variants = [];
+      text.split(/\r?\n/).forEach(function(line) {
+        if (line.indexOf('#EXT-X-STREAM-INF') !== 0) return;
+        function attr(key) {
+          var m = line.match(new RegExp(key + '=(?:"([^"]*)"|([^,]*))'));
+          return m ? (m[1] !== undefined ? m[1] : m[2]) : '';
+        }
+        var codecs = attr('CODECS').split(',').map(function(c) { return c.trim(); }).filter(Boolean);
+        var res = attr('RESOLUTION').split('x');
+        variants.push({
+          codecs: codecs,
+          width: parseInt(res[0], 10) || 0,
+          height: parseInt(res[1], 10) || 0,
+          frameRate: parseFloat(attr('FRAME-RATE')) || 0,
+          bandwidth: parseInt(attr('BANDWIDTH'), 10) || 0
+        });
+      });
+      specsVariants = variants;
+      updateSpecs();
+    }).catch(function() {});
+  }
+  function pickSpecsVariant() {
+    if (!specsVariants.length) return null;
+    if (video.videoWidth) {
+      for (var i = 0; i < specsVariants.length; i++) {
+        if (specsVariants[i].width === video.videoWidth) return specsVariants[i];
+      }
+    }
+    return specsVariants.slice().sort(function(a, b) { return b.bandwidth - a.bandwidth; })[0];
+  }
+  function updateSpecs() {
+    if (!mobilePlaying || !currentChannel) return;
+    var parts = [];
+    var variant = pickSpecsVariant();
+    var level = (hls && hls.levels && hls.currentLevel >= 0) ? hls.levels[hls.currentLevel] : null;
+    if (video.videoWidth && video.videoHeight) parts.push(video.videoWidth + '×' + video.videoHeight);
+    else if (variant && variant.width && variant.height) parts.push(variant.width + '×' + variant.height);
+    else if (level && level.width && level.height) parts.push(level.width + '×' + level.height);
+    var vc = '', ac = '';
+    if (variant) variant.codecs.forEach(function(c) {
+      var n = codecName(c);
+      if (!n) return;
+      if (/^(H\.264|H\.265|AV1|VP9)/.test(n)) { if (!vc) vc = n; } else if (!ac) ac = n;
+    });
+    if (!vc && level) vc = codecName(level.videoCodec);
+    if (!ac && level) ac = codecName(level.audioCodec);
+    if (vc) parts.push(vc);
+    var fps = (variant && variant.frameRate) || (level && level.frameRate) || 0;
+    if (fps) parts.push(Math.round(fps) + ' fps');
+    if (ac) parts.push(ac);
+    if (variant && variant.bandwidth) parts.push((variant.bandwidth / 1000000).toFixed(1) + ' Mbps');
+    specsDetail.textContent = parts.join(' · ');
+  }
+  video.addEventListener('loadedmetadata', updateSpecs);
+  video.addEventListener('resize', updateSpecs);
+  // 订阅 chips（播放页搜索上方）+ 订阅卡片（订阅页添加区下方），数据复用 serverPlaylists/customPlaylists
+  function subSummary(key, builtin, url) {
+    var type = builtin ? '内置源' : (url && url.indexOf('local://') === 0 ? '本地文件' : '自定义 URL');
+    if (key === activePlaylistKey && allChannels.length) return allChannels.length + ' 个频道 · ' + type;
+    return type;
+  }
+  function renderMobileSubs() {
+    // chips
+    subChips.innerHTML = '';
+    serverPlaylists.forEach(function(p) {
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'sub-chip' + (activePlaylistKey === 'builtin:' + p.id ? ' active' : '');
+      chip.textContent = p.name;
+      chip.addEventListener('click', function() { loadPlaylistById(p.id, p.name); });
+      subChips.appendChild(chip);
+    });
+    customPlaylists.forEach(function(p) {
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'sub-chip' + (activePlaylistKey === p.url ? ' active' : '');
+      chip.textContent = p.name;
+      chip.addEventListener('click', function() { loadCustomPlaylist(p); });
+      subChips.appendChild(chip);
+    });
+    // cards（挂在 playlistWrap 内，移动端订阅页显示、桌面隐藏）
+    var old = playlistWrap.querySelector('.sub-cards-wrap');
+    if (old) old.remove();
+    if (!serverPlaylists.length && !customPlaylists.length) return;
+    var wrap = document.createElement('div');
+    wrap.className = 'sub-cards-wrap';
+    wrap.style.display = 'contents';
+    var title = document.createElement('div');
+    title.className = 'sub-cards-title';
+    title.textContent = '我的订阅';
+    var cards = document.createElement('div');
+    cards.className = 'sub-cards';
+    function addCard(name, key, builtin, url, onClick, onDelete) {
+      var card = document.createElement('div');
+      card.className = 'sub-card' + (activePlaylistKey === key ? ' active' : '');
+      var nm = document.createElement('div');
+      nm.className = 'sub-name';
+      nm.textContent = name;
+      var sm = document.createElement('div');
+      sm.className = 'sub-summary';
+      sm.textContent = subSummary(key, builtin, url);
+      card.appendChild(nm);
+      card.appendChild(sm);
+      if (activePlaylistKey === key) {
+        var check = document.createElement('span');
+        check.className = 'sub-check';
+        check.textContent = '✓';
+        if (onDelete) check.style.right = '64px';
+        card.appendChild(check);
+      }
+      if (onDelete) {
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'sub-del';
+        del.textContent = '删除';
+        del.addEventListener('click', function(e) { e.stopPropagation(); onDelete(); });
+        card.appendChild(del);
+      }
+      card.addEventListener('click', onClick);
+      cards.appendChild(card);
+    }
+    serverPlaylists.forEach(function(p) {
+      addCard(p.name, 'builtin:' + p.id, true, '', function() {
+        loadPlaylistById(p.id, p.name);
+        if (isMobile) setMobileTab('play');
+      }, null);
+    });
+    customPlaylists.forEach(function(p) {
+      addCard(p.name, p.url, false, p.url, function() {
+        loadCustomPlaylist(p);
+        if (isMobile) setMobileTab('play');
+      }, function() { removeCustomPlaylist(p.url); });
+    });
+    wrap.appendChild(title);
+    wrap.appendChild(cards);
+    playlistWrap.appendChild(wrap);
+  }
+  updateMobilePlayUI();
 
   /* ===== 初始化 ===== */
   // 优先级：savedKey > 播放列表第一项（服务端优先，其次自定义）；都无则输入框留空，不自动加载
