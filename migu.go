@@ -166,7 +166,7 @@ func miguChannels() ([]miguChannel, error) {
 	if len(miguListCache) > 0 && now.Before(miguListExpiry) {
 		return miguListCache, nil
 	}
-	if !miguListFailAt.IsZero() && now.Sub(miguListFailAt) < 60*time.Second && len(miguListCache) == 0 {
+	if !miguListFailAt.IsZero() && now.Sub(miguListFailAt) < 15*time.Second && len(miguListCache) == 0 {
 		return nil, fmt.Errorf("咪咕频道表获取失败，冷却中")
 	}
 	channels, err := miguFetchChannels()
@@ -192,8 +192,18 @@ func miguFetchChannels() ([]miguChannel, error) {
 			} `json:"liveList"`
 		} `json:"body"`
 	}
-	if err := miguFetchJSON(miguCateURL, nil, &cateResp); err != nil {
-		return nil, err
+	// 容器刚启动 DNS 可能未就绪，重试 3 次再失败（频道表低频请求，不刷上游）
+	var cateErr error
+	for attempt := 0; attempt < 3; attempt++ {
+		if attempt > 0 {
+			time.Sleep(time.Duration(attempt) * 2 * time.Second)
+		}
+		if cateErr = miguFetchJSON(miguCateURL, nil, &cateResp); cateErr == nil {
+			break
+		}
+	}
+	if cateErr != nil {
+		return nil, cateErr
 	}
 	cates := cateResp.Body.LiveList
 	// 央视置首、去掉"热门"重复分类（与社区实现一致）
