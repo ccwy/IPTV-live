@@ -16,6 +16,9 @@ const (
 	defaultPort = "19890"
 )
 
+// 版本号：构建时经 ldflags 注入（-X main.version=vX.Y），本地构建为 dev
+var version = "dev"
+
 // 播放列表项（/config 接口返回结构）
 type playlistItem struct {
 	Name string `json:"name"`
@@ -84,7 +87,7 @@ func main() {
 
 	http.HandleFunc("/", routeHandler)
 
-	logInfof("IPTV Live 代理服务器已启动: http://localhost:%s", port)
+	logInfof("IPTV Live %s 代理服务器已启动: http://localhost:%s", version, port)
 	if len(builtinPlaylists) > 0 {
 		logInfof("内置播放列表(PLAYLISTS): %d 个", len(builtinPlaylists))
 	} else {
@@ -176,6 +179,10 @@ func serveStatic(w http.ResponseWriter, r *http.Request, pathname string) {
 		w.WriteHeader(http.StatusNotFound)
 		_, _ = w.Write([]byte("404 Not Found"))
 		return
+	}
+
+	if clean == "html/player.html" {
+		data = []byte(strings.ReplaceAll(string(data), "__VERSION__", version))
 	}
 
 	ext := strings.ToLower(path.Ext(clean))
