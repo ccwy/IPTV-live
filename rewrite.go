@@ -144,7 +144,12 @@ func rewriteM3U8(content, baseUrl string, trusted bool) string {
 		}
 	}
 
-	return strings.Join(rewritten, "\n")
+	out := strings.Join(rewritten, "\n")
+	// 咪咕：iOS 原生 HLS 缓冲小、卫视分片短易贴直播边缘卡顿，加起始偏移往后播留缓冲（PC hls.js 本就有 8 片同步）
+	if strings.Contains(baseUrl, "miguvideo.com") && strings.Contains(out, "#EXTINF") && !strings.Contains(out, "#EXT-X-START") {
+		out = strings.Replace(out, "#EXTM3U", "#EXTM3U\n#EXT-X-START:TIME-OFFSET=-24,PRECISE=NO", 1)
+	}
+	return out
 }
 
 // 重写标签属性中的 URI="..."（如 EXT-X-KEY、EXT-X-MAP、EXT-X-MEDIA、EXT-X-STREAM-INF）
