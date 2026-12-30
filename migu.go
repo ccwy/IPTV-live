@@ -16,6 +16,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"sort"
 	"strconv"
 	"strings"
@@ -30,8 +31,22 @@ const (
 	miguAppVer     = "26000370"
 	miguSalt       = "1230024"
 	miguSignSuffix = "3ce941cc3cbc40528bfd1c64f9fdf6c0migu0123"
-	miguRateType   = 3 // 高清 720p，免费；4/7/9 需 VIP，本实现不带账号
 )
+
+// 账号/画质配置（参考 akiralereal/iptv 的 muserId/mtoken/mrateType/menableH265）：
+var (
+	miguUserID     = strings.TrimSpace(os.Getenv("MIGU_USER_ID"))
+	miguToken      = strings.TrimSpace(os.Getenv("MIGU_TOKEN"))
+	miguRateType   = miguEnvRateType()                  // 默认 3=高清720p；2=标清，4=蓝光/7=原画/9=4K 需 VIP
+	miguEnableH265 = envBool("MIGU_ENABLE_H265", false) // 默认关，浏览器兼容
+)
+
+func miguEnvRateType() int {
+	if v, err := strconv.Atoi(strings.TrimSpace(os.Getenv("MIGU_RATE_TYPE"))); err == nil && v >= 2 {
+		return v
+	}
+	return 3
+}
 
 // 镜像为 scratch 无 CA 证书包，TLS 校验须与上游代理同口径（默认跳过），否则 x509 unknown authority
 // 咪咕 CDN(openresty) 302 重定向后连接复用会串话(Unsolicited response on idle channel)，流代理禁用 keep-alive
@@ -56,10 +71,19 @@ func miguSign(timestamp int64, contID string) string {
 	return miguMD5(miguMD5(strconv.FormatInt(timestamp, 10)+contID+miguAppVer) + miguSignSuffix)
 }
 
-// miguDdCalcu 按 android 端交织算法由 puData 生成 ddCalcu（无账号，words[0]="v"）
-func miguDdCalcu(puData, programID string, now time.Time) string {
+// miguDdCalcu 按 android 端交织算法由 puData 生成 ddCalcu。
+// words[0] 随账号变（akiralereal ddCalcuURL.js）：标清固定 "v"；userId 长 4-8 为 "e"；
+// 否则取 keys[userId[7]]（userId[7] 为数字时）；无账号 "v"。
+func miguDdCalcu(puData, programID string, now time.Time, rateType int) string {
 	const keys = "cdabyzwxkl"
 	words := []string{"v", "a", "0", "a"}
+	if rateType != 2 && miguUserID != "" {
+		if len(miguUserID) > 3 && len(miguUserID) <= 8 {
+			words[0] = "e"
+		} else if len(miguUserID) > 7 && miguUserID[7] >= '0' && miguUserID[7] <= '9' {
+			words[0] = string(keys[miguUserID[7]-'0'])
+		}
+	}
 	dateStr := now.Format("20060102") // 服务端按北京时间校验，调用方传 Asia/Shanghai 时间
 	var b strings.Builder
 	for i := 0; i < len(puData)/2; i++ {
@@ -82,7 +106,7 @@ func miguDdCalcu(puData, programID string, now time.Time) string {
 }
 
 // miguFinalURL 给接口返回地址补 ddCalcu 后缀；无 puData 时原样返回
-func miguFinalURL(rawURL, programID string, now time.Time) string {
+func miguFinalURL(rawURL, programID string, now time.Time, rateType int) string {
 	idx := strings.Index(rawURL, "&puData=")
 	if idx < 0 {
 		return rawURL
@@ -94,7 +118,7 @@ func miguFinalURL(rawURL, programID string, now time.Time) string {
 	if puData == "" {
 		return rawURL
 	}
-	return rawURL + "&ddCalcu=" + miguDdCalcu(puData, programID, now) + "&sv=10004&ct=android"
+	return rawURL + "&ddCalcu=" + miguDdCalcu(puData, programID, now, rateType) + "&sv=10004&ct=android"
 }
 
 func miguFetchJSON(url string, headers map[string]string, out any) error {
@@ -260,14 +284,51 @@ func miguPlayURLFor(pid string) (string, error) {
 	return url, err
 }
 
+// miguRateTiers 降档序列：配置档起，失败依次降到 3(720p)、2(标清)，同一次请求内完成不反复刷
+func miguRateTiers() []int {
+	seen := map[int]bool{}
+	var tiers []int
+	for _, rt := range []int{miguRateType, 3, 2} {
+		if rt >= 2 && !seen[rt] {
+			seen[rt] = true
+			tiers = append(tiers, rt)
+		}
+	}
+	return tiers
+}
+
 func miguFetchPlayURL(pid string) (string, error) {
+	var lastErr error
+	for _, rt := range miguRateTiers() {
+		u, err := miguFetchPlayURLRate(pid, rt)
+		if err == nil {
+			if rt != miguRateType {
+				logInfof("[MIGU] 降档取流成功 ch=%s rateType=%d", pid, rt)
+			}
+			return u, nil
+		}
+		lastErr = err
+	}
+	return "", lastErr
+}
+
+func miguFetchPlayURLRate(pid string, rateType int) (string, error) {
 	ts := time.Now().UnixMilli()
-	params := fmt.Sprintf("?sign=%s&rateType=%d&contId=%s&timestamp=%d&salt=%s&flvEnable=false&super4k=false&h265N=false",
-		miguSign(ts, pid), miguRateType, pid, ts, miguSalt)
+	h265 := "false"
+	if miguEnableH265 {
+		h265 = "true"
+	}
+	params := fmt.Sprintf("?sign=%s&rateType=%d&contId=%s&timestamp=%d&salt=%s&flvEnable=false&super4k=false&h265N=%s",
+		miguSign(ts, pid), rateType, pid, ts, miguSalt, h265)
 	headers := map[string]string{
 		"AppVersion":             "2600037000",
 		"TerminalId":             "android",
 		"X-UP-CLIENT-CHANNEL-ID": "2600037000-99000-200300220100002",
+	}
+	// 带账号取流（akiralereal：rateType=2 标清一律游客，其余带 UserId/UserToken 头）
+	if rateType != 2 && miguUserID != "" && miguToken != "" {
+		headers["UserId"] = miguUserID
+		headers["UserToken"] = miguToken
 	}
 	var resp struct {
 		Rid  string `json:"rid"`
@@ -284,14 +345,97 @@ func miguFetchPlayURL(pid string) (string, error) {
 		return "", err
 	}
 	if resp.Body.URLInfo.URL == "" {
-		return "", fmt.Errorf("咪咕取流无地址 rid=%s", resp.Rid)
+		return "", fmt.Errorf("咪咕取流无地址 rid=%s rateType=%d", resp.Rid, rateType)
 	}
 	contID := resp.Body.Content.ContID
 	if contID == "" {
 		contID = pid
 	}
 	cst := time.FixedZone("CST", 8*3600)
-	return miguFinalURL(resp.Body.URLInfo.URL, contID, time.Now().In(cst)), nil
+	return miguFinalURL(resp.Body.URLInfo.URL, contID, time.Now().In(cst), rateType), nil
+}
+
+// 咪咕频道台标：ccwy/iptv-img 仓库 img/<名>.png，经 gh-proxy 加速。
+// 映射表为 2026-12-31 按频道名匹配并逐个请求验证存在（70 个）；未匹配频道不输出台标，不硬凑。
+var miguLogos = map[string]string{
+	"CCTV10科教":   "CCTV10",
+	"CCTV11戏曲":   "CCTV11",
+	"CCTV12社会与法": "CCTV12",
+	"CCTV13新闻":   "CCTV13",
+	"CCTV14少儿":   "CCTV14",
+	"CCTV15音乐":   "CCTV15",
+	"CCTV17农业农村": "CCTV17",
+	"CCTV1综合":    "CCTV1",
+	"CCTV2财经":    "CCTV2",
+	"CCTV3综艺":    "CCTV3",
+	"CCTV4中文国际":  "CCTV4",
+	"CCTV4欧洲":    "CCTV4欧洲",
+	"CCTV4美洲":    "CCTV4美洲",
+	"CCTV5+体育赛事": "CCTV5+",
+	"CCTV5体育":    "CCTV5",
+	"CCTV6电影":    "CCTV6",
+	"CCTV7国防军事":  "CCTV7",
+	"CCTV8电视剧":   "CCTV8",
+	"CCTV9纪录":    "CCTV9",
+	"CETV1":      "CETV1",
+	"CETV2":      "CETV2",
+	"CETV4":      "CETV4",
+	"CGTN":       "CGTN",
+	"CGTN俄语":     "CGTN俄语",
+	"CGTN法语":     "CGTN法语",
+	"CHC动作电影":    "CHC动作电影",
+	"CHC家庭影院":    "CHC家庭影院",
+	"CHC影迷电影":    "CHC影迷电影",
+	"三沙卫视":       "三沙卫视",
+	"东南卫视":       "东南卫视",
+	"东方卫视":       "东方卫视",
+	"中华特产":       "中华特产",
+	"兵团卫视":       "兵团卫视",
+	"北京卫视":       "北京卫视",
+	"南京教科频道":     "南京教科频道",
+	"南通新闻综合":     "南通新闻综合",
+	"发现之旅":       "发现之旅",
+	"吉林卫视":       "吉林卫视",
+	"嘉佳卡通":       "嘉佳卡通",
+	"四海钓鱼":       "四海钓鱼",
+	"大湾区卫视":      "大湾区卫视",
+	"宁夏卫视":       "宁夏卫视",
+	"宿迁新闻综合":     "宿迁新闻综合",
+	"山东教育":       "山东教育",
+	"广东卫视":       "广东卫视",
+	"徐州新闻综合":     "徐州新闻综合",
+	"快乐垂钓":       "快乐垂钓",
+	"最强综艺趴":      "最强综艺趴",
+	"梨园频道":       "梨园频道",
+	"武术世界":       "武术世界",
+	"江苏卫视":       "江苏卫视",
+	"江苏国际":       "江苏国际",
+	"江苏教育":       "江苏教育",
+	"江西卫视":       "江西卫视",
+	"河北卫视":       "河北卫视",
+	"河南卫视":       "河南卫视",
+	"泰州新闻综合":     "泰州新闻综合",
+	"海南卫视":       "海南卫视",
+	"淮安新闻综合":     "淮安新闻综合",
+	"湖北卫视":       "湖北卫视",
+	"环球旅游":       "环球旅游",
+	"盐城新闻综合":     "盐城新闻综合",
+	"财富天下":       "财富天下",
+	"辽宁卫视":       "辽宁卫视",
+	"连云港新闻综合":    "连云港新闻综合",
+	"重庆卫视":       "重庆卫视",
+	"镇江新闻综合":     "镇江新闻综合",
+	"陕西卫视":       "陕西卫视",
+	"青海卫视":       "青海卫视",
+	"黑龙江卫视":      "黑龙江卫视",
+}
+
+func miguLogoURL(name string) string {
+	file, ok := miguLogos[name]
+	if !ok {
+		return ""
+	}
+	return "https://gh-proxy.org/https://raw.githubusercontent.com/ccwy/iptv-img/main/img/" + url.PathEscape(file) + ".png"
 }
 
 // ===== HTTP 处理 =====
@@ -307,8 +451,12 @@ func handleMiguList(rec *responseRecorder, r *http.Request) {
 	var b strings.Builder
 	b.WriteString("#EXTM3U\n")
 	for _, ch := range channels {
-		fmt.Fprintf(&b, "#EXTINF:-1 tvg-name=\"%s\" group-title=\"%s\",%s\n/migu?ch=%s\n",
-			ch.Name, ch.Group, ch.Name, ch.PID)
+		logo := ""
+		if u := miguLogoURL(ch.Name); u != "" {
+			logo = ` tvg-logo="` + u + `"`
+		}
+		fmt.Fprintf(&b, "#EXTINF:-1 tvg-name=\"%s\"%s group-title=\"%s\",%s\n/migu?ch=%s\n",
+			ch.Name, logo, ch.Group, ch.Name, ch.PID)
 	}
 	setCorsHeaders(rec)
 	rec.Header().Set("Content-Type", "application/vnd.apple.mpegurl; charset=utf-8")
