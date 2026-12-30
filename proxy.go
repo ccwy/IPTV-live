@@ -498,6 +498,7 @@ func handleBuiltinPlaylist(w http.ResponseWriter, r *http.Request) {
 	entry, ok := playlistCache[id]
 	playlistCacheMu.Unlock()
 	if ok && time.Now().Before(entry.expires) {
+		entry.header.Del("Content-Length")
 		for k, vs := range entry.header {
 			for _, v := range vs {
 				rec.Header().Add(k, v)
@@ -542,7 +543,8 @@ func handleBuiltinPlaylist(w http.ResponseWriter, r *http.Request) {
 		playlistCacheMu.Unlock()
 	}
 
-	// 回写客户端
+	// 回写客户端（台标改写改变了 body 长度，上游 Content-Length 必须去掉）
+	cw.header.Del("Content-Length")
 	for k, vs := range cw.header {
 		for _, v := range vs {
 			rec.Header().Add(k, v)
