@@ -112,6 +112,8 @@ jobs:
           context: .
           file: docker/Dockerfile
           platforms: ${{ matrix.platform }}
+          build-args: |
+            VERSION=${{ needs.prepare.outputs.tag || 'dev' }}
           tags: ${{ env.IMAGE_NAME }}:latest
           outputs: type=docker,dest=${{ env.IMAGE_NAME }}-${{ matrix.arch }}.tar
           cache-from: type=gha,scope=build-${{ matrix.arch }}
@@ -169,7 +171,7 @@ jobs:
       - name: 🏗️ 编译 linux/${{ matrix.goarch }} 二进制
         run: |
           CGO_ENABLED=0 GOOS=linux GOARCH=${{ matrix.goarch }} \
-            go build -trimpath -ldflags "-s -w" -o "$RUNNER_TEMP/iptv-live" .
+            go build -trimpath -ldflags "-s -w -X main.version=${{ needs.prepare.outputs.tag || 'dev' }}" -o "$RUNNER_TEMP/iptv-live" .
           file "$RUNNER_TEMP/iptv-live"
 
       - name: 📦 打包群晖 SPK
