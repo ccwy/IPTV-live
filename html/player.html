@@ -215,11 +215,16 @@ body {
   .sidebar-section input[type="text"], .sidebar-section input[type="password"], .sidebar-section select { padding: 6px 8px; font-size: 12px; }
   /* 播放列表胶囊按钮确保可换行 */
   .playlists .playlists-list { flex-wrap: wrap; }
-  /* 播放器控制条触摸友好：增大按钮触摸区域(约44px)，aspect 按钮更醒目易发现 */
-  #player-controls { padding: 10px 12px; gap: 4px; }
-  #player-controls button { padding: 14px 12px; font-size: 16px; }
-  #btn-aspect { font-size: 14px; min-width: 56px; text-align: center; }
-  #volume-slider { width: 72px; }
+  /* 播放器控制条：半透明细栏（参考江苏移动），按钮可点高度约32px */
+  #player-controls {
+    padding: 3px 10px; gap: 2px;
+    background: linear-gradient(to bottom, rgba(0,0,0,.12), rgba(0,0,0,.35));
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  }
+  #player-controls button { padding: 9px 10px; font-size: 14px; }
+  #btn-aspect { font-size: 12px; min-width: 44px; padding: 9px 6px; text-align: center; }
+  #volume-slider { width: 64px; height: 4px; }
+  #line-select { padding: 3px 4px; font-size: 11px; }
 }
 </style>
 </head>
