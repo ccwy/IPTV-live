@@ -10,11 +10,11 @@ import (
 )
 
 // 播放规格探测：前端传媒体列表首分片的 /stream?s= 加密令牌，后端解密后 Range 拉取
-// 分片头部（≤512KB、短超时）解析 MPEG-TS，只返回探测到的字段，不回源地址。
+// 分片头部（≤256KB、短超时）解析 MPEG-TS，只返回探测到的字段，不回源地址。
 // 只接受加密令牌，不接受明文 URL，防止变成开放 SSRF 探测口。
 
 const (
-	specsMaxBytes = 512 * 1024
+	specsMaxBytes = 256 * 1024
 	specsTimeout  = 8 * time.Second
 )
 
@@ -83,7 +83,7 @@ func fetchSegmentHead(ctx context.Context, targetURL string) ([]byte, error) {
 		req.Header.Set("User-Agent", upstreamUserAgent)
 		req.Header.Set("Referer", target.Scheme+"://"+target.Host+"/")
 		req.Header.Set("Accept-Encoding", "identity")
-		req.Header.Set("Range", "bytes=0-524287")
+		req.Header.Set("Range", "bytes=0-262143")
 		req.Host = target.Host
 		resp, err := upstreamClient.Do(req)
 		if err != nil {
@@ -103,11 +103,14 @@ func fetchSegmentHead(ctx context.Context, targetURL string) ([]byte, error) {
 			current = next
 			continue
 		}
-		defer resp.Body.Close()
 		if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusPartialContent {
+			resp.Body.Close()
 			return nil, errInvalidSpecsTarget
 		}
-		return io.ReadAll(io.LimitReader(resp.Body, specsMaxBytes))
+		// 源站忽略 Range 时也只读上限字节、读够立即断开，不整段下载抢播放带宽
+		data, err := io.ReadAll(io.LimitReader(resp.Body, specsMaxBytes))
+		resp.Body.Close()
+		return data, err
 	}
 	return nil, errInvalidSpecsTarget
 }

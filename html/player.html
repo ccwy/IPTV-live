@@ -1502,8 +1502,9 @@ body {
       specsArrow.textContent = '▶';
     } else {
       specsState.textContent = '';
-      specsEl.classList.remove('collapsed');
-      specsArrow.textContent = '▼';
+      // 默认折叠：只显示标题行，详情点击展开；探测结果回来不自动展开，避免布局跳动闪烁
+      specsEl.classList.add('collapsed');
+      specsArrow.textContent = '▶';
       updateSpecs();
     }
   }
@@ -1556,8 +1557,18 @@ body {
     if (c.indexOf('opus') === 0) return 'Opus';
     return '';
   }
-  // 播放规格：起播后延迟 3 秒异步探测，不阻塞起播/换台；每频道只探测一次并缓存，
-  // 失败不重试；换台取消/忽略旧探测。清单解析 CODECS + 后端 /specs 分片探测合并显示。
+  // 播放规格：起播稳定后（延迟 8 秒且缓冲 ahead ≥10 秒）才异步探测，不与播放抢带宽
+  // （银河互联实测早探测会卡顿）；缓冲不足每 5 秒复查、最多 6 次仍不足则放弃本频道探测。
+  // 每频道只探测一次并缓存，失败不重试；换台取消/忽略旧探测。清单解析 + 后端 /specs 合并显示。
+  function bufferedAhead() {
+    try {
+      var b = video.buffered, t = video.currentTime;
+      for (var i = 0; i < b.length; i++) {
+        if (t >= b.start(i) - 0.5 && t <= b.end(i)) return b.end(i) - t;
+      }
+    } catch(e) {}
+    return 0;
+  }
   function fetchSpecsFromPlaylist(streamUrl) {
     var seq = ++specsFetchSeq;
     if (specsTimer) { clearTimeout(specsTimer); specsTimer = null; }
@@ -1567,8 +1578,18 @@ body {
     specsVariants = cached ? cached.variants : [];
     specsProbed = cached ? cached.probed : null;
     if (cached) { updateSpecs(); return; }
-    specsTimer = setTimeout(function() {
+    var probeWaits = 0;
+    function scheduleProbe(delay) {
+      specsTimer = setTimeout(runProbe, delay);
+    }
+    function runProbe() {
       if (seq !== specsFetchSeq) return;
+      // 缓冲不足不探测，避免与分片下载抢带宽造成卡顿；复查数次仍不足则放弃（缓存防重试）
+      if (video.paused || bufferedAhead() < 10) {
+        if (++probeWaits > 6) { specsCache[cacheKey] = { variants: specsVariants, probed: null }; return; }
+        scheduleProbe(5000);
+        return;
+      }
       var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
       specsAbort = ctrl;
       var opts = ctrl ? { signal: ctrl.signal } : {};
@@ -1627,7 +1648,8 @@ body {
       }).catch(function() {
         if (seq === specsFetchSeq) specsCache[cacheKey] = { variants: specsVariants, probed: null };
       });
-    }, 3000);
+    }
+    scheduleProbe(8000);
   }
   function pickSpecsVariant() {
     if (!specsVariants.length) return null;
