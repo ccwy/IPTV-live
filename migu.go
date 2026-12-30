@@ -9,6 +9,7 @@ package main
 
 import (
 	"crypto/md5"
+	"crypto/tls"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -31,7 +32,11 @@ const (
 	miguRateType   = 3 // 高清 720p，免费；4/7/9 需 VIP，本实现不带账号
 )
 
-var miguHTTPClient = &http.Client{Timeout: 10 * time.Second}
+// 镜像为 scratch 无 CA 证书包，TLS 校验须与上游代理同口径（默认跳过），否则 x509 unknown authority
+var miguHTTPClient = &http.Client{
+	Timeout:   10 * time.Second,
+	Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: upstreamInsecureSkipVerify}},
+}
 
 func miguMD5(s string) string {
 	h := md5.Sum([]byte(s))
