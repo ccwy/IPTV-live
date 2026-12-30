@@ -450,6 +450,10 @@ body {
   var mobilePlaying = false;
   var specsVariants = [];   // 当前频道主清单 EXT-X-STREAM-INF 变体（iOS 原生路径靠它显示编码）
   var specsFetchSeq = 0;
+  var specsProbed = null;   // 后端分片探测结果（编码/profile/帧率/音频）
+  var specsCache = {};      // 每频道只探测一次：key=频道地址，value={variants,probed}
+  var specsTimer = null;
+  var specsAbort = null;
 
   // 状态
   var allChannels = [];
@@ -1552,33 +1556,78 @@ body {
     if (c.indexOf('opus') === 0) return 'Opus';
     return '';
   }
-  // 额外 fetch 当前频道播放列表文本解析 EXT-X-STREAM-INF：iOS 原生 HLS 拿不到 hls.js level，
-  // 靠清单 CODECS/RESOLUTION/FRAME-RATE/BANDWIDTH 显示编码；失败静默，按可得性显示
+  // 播放规格：起播后延迟 3 秒异步探测，不阻塞起播/换台；每频道只探测一次并缓存，
+  // 失败不重试；换台取消/忽略旧探测。清单解析 CODECS + 后端 /specs 分片探测合并显示。
   function fetchSpecsFromPlaylist(streamUrl) {
     var seq = ++specsFetchSeq;
-    specsVariants = [];
-    fetch(streamUrl).then(function(r) { return r.ok ? r.text() : ''; }).then(function(text) {
-      if (seq !== specsFetchSeq || !text) return;
-      var variants = [];
-      text.split(/\r?\n/).forEach(function(line) {
-        if (line.indexOf('#EXT-X-STREAM-INF') !== 0) return;
-        function attr(key) {
-          var m = line.match(new RegExp(key + '=(?:"([^"]*)"|([^,]*))'));
-          return m ? (m[1] !== undefined ? m[1] : m[2]) : '';
+    if (specsTimer) { clearTimeout(specsTimer); specsTimer = null; }
+    if (specsAbort) { try { specsAbort.abort(); } catch(e) {} specsAbort = null; }
+    var cacheKey = currentChannel ? currentChannel.url : streamUrl;
+    var cached = specsCache[cacheKey];
+    specsVariants = cached ? cached.variants : [];
+    specsProbed = cached ? cached.probed : null;
+    if (cached) { updateSpecs(); return; }
+    specsTimer = setTimeout(function() {
+      if (seq !== specsFetchSeq) return;
+      var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      specsAbort = ctrl;
+      var opts = ctrl ? { signal: ctrl.signal } : {};
+      function getText(u) { return fetch(u, opts).then(function(r) { return r.ok ? r.text() : ''; }); }
+      function segmentToken(text) {
+        var lines = text.split(/\r?\n/);
+        for (var i = 0; i < lines.length; i++) {
+          var m = lines[i].trim().match(/^\/stream\?s=([^\s]+)$/);
+          if (m) return m[1];
         }
-        var codecs = attr('CODECS').split(',').map(function(c) { return c.trim(); }).filter(Boolean);
-        var res = attr('RESOLUTION').split('x');
-        variants.push({
-          codecs: codecs,
-          width: parseInt(res[0], 10) || 0,
-          height: parseInt(res[1], 10) || 0,
-          frameRate: parseFloat(attr('FRAME-RATE')) || 0,
-          bandwidth: parseInt(attr('BANDWIDTH'), 10) || 0
+        return '';
+      }
+      getText(streamUrl).then(function(text) {
+        if (seq !== specsFetchSeq || !text) return null;
+        var variants = [];
+        var variantUrl = '';
+        var lines = text.split(/\r?\n/);
+        lines.forEach(function(line, idx) {
+          if (line.indexOf('#EXT-X-STREAM-INF') !== 0) return;
+          function attr(key) {
+            var m = line.match(new RegExp(key + '=(?:"([^"]*)"|([^,]*))'));
+            return m ? (m[1] !== undefined ? m[1] : m[2]) : '';
+          }
+          var codecs = attr('CODECS').split(',').map(function(c) { return c.trim(); }).filter(Boolean);
+          var res = attr('RESOLUTION').split('x');
+          variants.push({
+            codecs: codecs,
+            width: parseInt(res[0], 10) || 0,
+            height: parseInt(res[1], 10) || 0,
+            frameRate: parseFloat(attr('FRAME-RATE')) || 0,
+            bandwidth: parseInt(attr('BANDWIDTH'), 10) || 0
+          });
+          if (!variantUrl) {
+            for (var j = idx + 1; j < lines.length; j++) {
+              var u = lines[j].trim();
+              if (u && u.charAt(0) !== '#') { variantUrl = u; break; }
+            }
+          }
         });
+        specsVariants = variants;
+        updateSpecs();
+        var token = segmentToken(text);
+        if (token) return token;
+        if (variantUrl) return getText(variantUrl).then(segmentToken);
+        return '';
+      }).then(function(token) {
+        if (seq !== specsFetchSeq) return null;
+        if (!token) { specsCache[cacheKey] = { variants: specsVariants, probed: null }; return null; }
+        return fetch('/specs?s=' + encodeURIComponent(token), opts)
+          .then(function(r) { return r.ok ? r.json() : null; });
+      }).then(function(probed) {
+        if (seq !== specsFetchSeq) return;
+        specsProbed = probed;
+        specsCache[cacheKey] = { variants: specsVariants, probed: probed };
+        updateSpecs();
+      }).catch(function() {
+        if (seq === specsFetchSeq) specsCache[cacheKey] = { variants: specsVariants, probed: null };
       });
-      specsVariants = variants;
-      updateSpecs();
-    }).catch(function() {});
+    }, 3000);
   }
   function pickSpecsVariant() {
     if (!specsVariants.length) return null;
@@ -1594,7 +1643,9 @@ body {
     var parts = [];
     var variant = pickSpecsVariant();
     var level = (hls && hls.levels && hls.currentLevel >= 0) ? hls.levels[hls.currentLevel] : null;
+    var probed = specsProbed || {};
     if (video.videoWidth && video.videoHeight) parts.push(video.videoWidth + '×' + video.videoHeight);
+    else if (probed.width && probed.height) parts.push(probed.width + '×' + probed.height);
     else if (variant && variant.width && variant.height) parts.push(variant.width + '×' + variant.height);
     else if (level && level.width && level.height) parts.push(level.width + '×' + level.height);
     var vc = '', ac = '';
@@ -1604,11 +1655,16 @@ body {
       if (/^(H\.264|H\.265|AV1|VP9)/.test(n)) { if (!vc) vc = n; } else if (!ac) ac = n;
     });
     if (!vc && level) vc = codecName(level.videoCodec);
+    if (!vc && probed.videoCodec) vc = probed.videoCodec + (probed.videoProfile ? ' · ' + probed.videoProfile : '');
     if (!ac && level) ac = codecName(level.audioCodec);
+    if (!ac && probed.audioCodec) ac = probed.audioCodec + (probed.audioProfile ? ' ' + probed.audioProfile : '');
     if (vc) parts.push(vc);
-    var fps = (variant && variant.frameRate) || (level && level.frameRate) || 0;
-    if (fps) parts.push(Math.round(fps) + ' fps');
+    var fps = (variant && variant.frameRate) || probed.fps || (level && level.frameRate) || 0;
+    if (fps) parts.push((Math.round(fps * 100) / 100) + ' fps');
     if (ac) parts.push(ac);
+    if (probed.channels) parts.push(probed.channels + ' 声道');
+    if (probed.sampleRate) parts.push((probed.sampleRate / 1000) + ' kHz');
+    if (probed.audioBitrate) parts.push(probed.audioBitrate + ' kbps');
     if (variant && variant.bandwidth) parts.push((variant.bandwidth / 1000000).toFixed(1) + ' Mbps');
     specsDetail.textContent = parts.join(' · ');
     specsEl.classList.toggle('empty', !parts.length); // 没获取到有效信息整行隐藏
