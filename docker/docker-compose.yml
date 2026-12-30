@@ -15,7 +15,7 @@ services:
     environment:
       # 内置播放列表，JSON 数组格式，每项含 name（显示名称）和 url（M3U 地址）
       # 整段用单引号包裹，内部双引号无需转义；可选，不设置则内置列表为空
-      PLAYLISTS: '[{"name":"CCTV","url":"https://example.com/cctv.m3u"}]'
+      PLAYLISTS: '[{"name":"咪咕","url":"migu://"}]'
       # 容器内监听端口，默认 19890；修改时需同步上方端口映射右侧的值
       # PORT: "19890"
       # 放行内网/保留地址（关闭 SSRF 防护）。默认 false：代理禁止访问内网 IP（如 127.0.0.1、
@@ -29,6 +29,16 @@ services:
       # 上游请求 User-Agent。默认使用 APTV 真实 UA（AptvPlayer/1.5.13）；如需伪装其它播放器可覆盖，
       # 例如某些源要求 okhttp / OTT / iPhone。留空或不设置则用 APTV 默认。
       # UPSTREAM_UA: "AptvPlayer/1.5.13"
+      # 咪咕账号（可选，PLAYLISTS 含 migu:// 时用）：网页端登录咪咕后获取 userId/token。
+      # 配了按登录态取流（720p 更稳，蓝光及以上需 VIP）；不配匿名取流。
+      # MIGU_USER_ID: ""
+      # MIGU_TOKEN: ""
+      # 咪咕画质：3=高清720p（默认，失败自动降标清）2=标清 4=蓝光 7=原画 9=4K（4 以上需 VIP）
+      # MIGU_RATE_TYPE: "3"
+      # 咪咕 H265：默认 false（浏览器兼容）；true 可能无画面
+      # MIGU_ENABLE_H265: "false"
+      # 咪咕 token 月度刷新：默认 true，启动后每 30 天刷一次
+      # MIGU_REFRESH_TOKEN: "true"
       # 日志级别：debug / info / warn / error / off（越大越安静），默认 info。
       # info 不打印逐请求日志，避免长时间播放导致容器日志无限累积；排查问题时用 debug。
       # LOG_LEVEL: "info"

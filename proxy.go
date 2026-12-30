@@ -309,8 +309,8 @@ var upstreamClient = &http.Client{
 	Transport: &http.Transport{
 		// 连接与响应头等待超时 60s（慢速源容易超时）；流式 body 读取不受总时长限制
 		DialContext: (&net.Dialer{
-			Timeout:   60 * time.Second,
-			KeepAlive: 30 * time.Second,
+			Timeout:        60 * time.Second,
+			KeepAlive:      30 * time.Second,
 			ControlContext: dialControl, // SSRF 防护：连接前校验目标 IP
 		}).DialContext,
 		TLSClientConfig:       &tls.Config{InsecureSkipVerify: upstreamInsecureSkipVerify}, // 放宽自签名证书校验，部分小众源自签名
@@ -498,6 +498,7 @@ func handleBuiltinPlaylist(w http.ResponseWriter, r *http.Request) {
 	entry, ok := playlistCache[id]
 	playlistCacheMu.Unlock()
 	if ok && time.Now().Before(entry.expires) {
+		entry.header.Del("Content-Length")
 		for k, vs := range entry.header {
 			for _, v := range vs {
 				rec.Header().Add(k, v)
@@ -505,6 +506,12 @@ func handleBuiltinPlaylist(w http.ResponseWriter, r *http.Request) {
 		}
 		rec.WriteHeader(entry.status)
 		_, _ = rec.Write(entry.body)
+		return
+	}
+
+	// 咪咕内置源：直接输出频道表（自带缓存，不走通用代理）
+	if builtinPlaylists[id].URL == "migu://" {
+		handleMiguList(rec, r)
 		return
 	}
 
@@ -517,6 +524,10 @@ func handleBuiltinPlaylist(w http.ResponseWriter, r *http.Request) {
 	if status == 0 {
 		status = http.StatusOK
 	}
+	body := cw.buf.Bytes()
+	if status == http.StatusOK {
+		body = rewritePlaylistLogos(body, builtinPlaylists[id].URL)
+	}
 	if status == http.StatusOK {
 		hdr := make(http.Header, len(cw.header))
 		for k, vs := range cw.header {
@@ -525,21 +536,22 @@ func handleBuiltinPlaylist(w http.ResponseWriter, r *http.Request) {
 		playlistCacheMu.Lock()
 		playlistCache[id] = playlistCacheEntry{
 			header:  hdr,
-			body:    append([]byte(nil), cw.buf.Bytes()...),
+			body:    append([]byte(nil), body...),
 			status:  status,
 			expires: time.Now().Add(playlistCacheTTL),
 		}
 		playlistCacheMu.Unlock()
 	}
 
-	// 回写客户端
+	// 回写客户端（台标改写改变了 body 长度，上游 Content-Length 必须去掉）
+	cw.header.Del("Content-Length")
 	for k, vs := range cw.header {
 		for _, v := range vs {
 			rec.Header().Add(k, v)
 		}
 	}
 	rec.WriteHeader(status)
-	_, _ = rec.Write(cw.buf.Bytes())
+	_, _ = rec.Write(body)
 }
 
 // 代理核心逻辑：解析目标 URL 并转发请求（供 handleProxy 和 handleBuiltinPlaylist 共用）
@@ -580,6 +592,10 @@ func handleStream(w http.ResponseWriter, r *http.Request) {
 }
 
 func proxyByTargetUrl(rec *responseRecorder, r *http.Request, targetUrlStr string) {
+	proxyByTargetUrlClient(rec, r, targetUrlStr, upstreamClient)
+}
+
+func proxyByTargetUrlClient(rec *responseRecorder, r *http.Request, targetUrlStr string, client *http.Client) {
 	target, err := url.Parse(targetUrlStr)
 	if err != nil {
 		logWarnf("[PROXY] 400 无效URL url=%s err=%v", targetUrlStr, err)
@@ -595,7 +611,7 @@ func proxyByTargetUrl(rec *responseRecorder, r *http.Request, targetUrlStr strin
 	baseHeaders := buildForwardHeaders(r)
 	requestStart := time.Now()
 	logDebugf("[PROXY] 请求开始 url=%s client=%s", targetUrlStr, r.RemoteAddr)
-	fetchUpstream(rec, r, targetUrlStr, 0, baseHeaders)
+	fetchUpstreamClient(rec, r, targetUrlStr, 0, baseHeaders, client)
 	logDebugf("[PROXY] 请求结束 url=%s 耗时=%s", targetUrlStr, time.Since(requestStart))
 }
 
@@ -614,7 +630,7 @@ func buildForwardHeaders(r *http.Request) http.Header {
 }
 
 // 递归请求上游：跟随 301/302/303/307/308 重定向，最多 5 次
-func fetchUpstream(rec *responseRecorder, r *http.Request, targetUrlStr string, depth int, baseHeaders http.Header) {
+func fetchUpstreamClient(rec *responseRecorder, r *http.Request, targetUrlStr string, depth int, baseHeaders http.Header, client *http.Client) {
 	if depth > 5 {
 		logWarnf("[PROXY] 502 重定向次数过多(>5) url=%s", targetUrlStr)
 		sendJSON(rec, http.StatusBadGateway, map[string]string{
@@ -653,7 +669,7 @@ func fetchUpstream(rec *responseRecorder, r *http.Request, targetUrlStr string, 
 	upReq.Header = forwardHeaders
 	upReq.Host = target.Host // Host 头设为目标 host
 
-	resp, err := upstreamClient.Do(upReq)
+	resp, err := client.Do(upReq)
 	if err != nil {
 		// 客户端已断开则不再写响应
 		if r.Context().Err() != nil {
@@ -701,11 +717,11 @@ func fetchUpstream(rec *responseRecorder, r *http.Request, targetUrlStr string, 
 			sendJSON(rec, http.StatusBadGateway, map[string]string{"error": "无效的重定向地址: " + location})
 			return
 		}
-		fetchUpstream(rec, r, nextUrl, depth+1, baseHeaders)
+		fetchUpstreamClient(rec, r, nextUrl, depth+1, baseHeaders, client)
 		return
 	}
 
-	logDebugf("[PROXY] 上游响应 status=%d content-type=%s url=%s", resp.StatusCode, resp.Header.Get("Content-Type"), targetUrlStr)
+	logDebugf("[PROXY] 上游响应 status=%d content-type=%s host=%s path=%s", resp.StatusCode, resp.Header.Get("Content-Type"), target.Host, target.Path)
 
 	// 判断是否需要重写 m3u8 内容（Content-Type 或 URL 后缀）
 	contentType := resp.Header.Get("Content-Type")
@@ -1006,4 +1022,31 @@ func status304to200(code int) int {
 		return http.StatusOK
 	}
 	return code
+}
+
+// rewritePlaylistLogos 把内置源台标改写为同源 /stream 令牌代理：相对/协议相对地址先按播放列表地址补全，
+// http 内网台标经服务端转发，避免 https 页面下浏览器补 https/混合内容拦截导致台标加载失败。
+var reTvgLogo = regexp.MustCompile(`tvg-logo="([^"]*)"`)
+
+func rewritePlaylistLogos(body []byte, playlistURL string) []byte {
+	base, err := url.Parse(playlistURL)
+	if err != nil {
+		return body
+	}
+	return reTvgLogo.ReplaceAllFunc(body, func(m []byte) []byte {
+		sub := reTvgLogo.FindSubmatch(m)
+		logo := strings.TrimSpace(string(sub[1]))
+		if logo == "" || strings.HasPrefix(logo, "data:") {
+			return m
+		}
+		ref, err := url.Parse(logo)
+		if err != nil {
+			return m
+		}
+		abs := base.ResolveReference(ref)
+		if abs.Scheme != "http" && abs.Scheme != "https" {
+			return m
+		}
+		return []byte(`tvg-logo="/stream?s=` + encryptURL(trustedTokenPrefix+abs.String()) + `"`)
+	})
 }

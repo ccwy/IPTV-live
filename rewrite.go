@@ -37,7 +37,7 @@ func isM3U8ContentType(contentType string) bool {
 }
 
 // 视频分片和密钥的 URL 后缀白名单（Path 不含 query，后缀匹配可靠）
-var streamSegmentExts = []string{".ts", ".m4s", ".cmfv", ".mp4", ".key", ".aac"}
+var streamSegmentExts = []string{".ts", ".m4s", ".cmfv", ".mp4", ".key", ".aac", ".png", ".jpg", ".jpeg", ".gif", ".webp"}
 
 // isMediaContentType 媒体内容类型白名单：只有这些类型才会被原样透传给浏览器，其余一律降级为
 // application/octet-stream。采用白名单（而非黑名单）——不在名单内的一律视为不安全，从根本上
@@ -51,7 +51,8 @@ func isMediaContentType(ct string) bool {
 		return true
 	}
 	switch base {
-	case "application/octet-stream", "binary/octet-stream",
+	case "image/png", "image/jpeg", "image/gif", "image/webp", // 台标（不含 svg，防反射 XSS）
+		"application/octet-stream", "binary/octet-stream",
 		"application/vnd.apple.mpegurl", "application/x-mpegurl", "application/mpegurl":
 		return true
 	}
@@ -143,7 +144,12 @@ func rewriteM3U8(content, baseUrl string, trusted bool) string {
 		}
 	}
 
-	return strings.Join(rewritten, "\n")
+	out := strings.Join(rewritten, "\n")
+	// 咪咕：iOS 原生 HLS 缓冲小、卫视分片短易贴直播边缘卡顿，加起始偏移往后播留缓冲（PC hls.js 本就有 8 片同步）
+	if strings.Contains(baseUrl, "miguvideo.com") && strings.Contains(out, "#EXTINF") && !strings.Contains(out, "#EXT-X-START") {
+		out = strings.Replace(out, "#EXTM3U", "#EXTM3U\n#EXT-X-START:TIME-OFFSET=-24,PRECISE=NO", 1)
+	}
+	return out
 }
 
 // 重写标签属性中的 URI="..."（如 EXT-X-KEY、EXT-X-MAP、EXT-X-MEDIA、EXT-X-STREAM-INF）
@@ -169,6 +175,9 @@ func resolveUrl(relative, baseUrl string) string {
 		return ""
 	}
 	if strings.HasPrefix(relative, "/stream?s=") {
+		return ""
+	}
+	if strings.HasPrefix(relative, "/migu?ch=") {
 		return ""
 	}
 	relURL, err := url.Parse(relative)
