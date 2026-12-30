@@ -7,7 +7,8 @@ COPY *.go ./
 COPY html/ ./html/
 COPY js/ ./js/
 COPY img/ ./img/
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /iptv-live .
+ARG VERSION=dev
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w -X main.version=${VERSION}" -o /iptv-live .
 
 # 阶段二：scratch 最小镜像（仅含静态二进制，无 shell/包管理器，约 10-15MB）
 FROM scratch
