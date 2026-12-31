@@ -549,3 +549,12 @@ body.light select{background:#fff!important;color:#000!important;border:1px soli
 body.light ::-webkit-scrollbar{width:8px}
 body.light ::-webkit-scrollbar-track{background:#e8edf5}
 body.light ::-webkit-scrollbar-thumb{background:#9fb2cc;border-radius:4px}
+body.light .sub-section{background:#fff!important;border-color:#dde3ec!important}
+body.light .sub-cards-title,body.light .playlists-title{color:#000!important}
+body.light select option{background:#fff!important;color:#000!important}
+body.light .specs-detail{color:#000!important}
+body.light #loading-overlay{background:linear-gradient(135deg,#fff,#e8edf5)!important}
+body.light #loading-overlay .loading-name{color:#000!important}
+body.light #loading-overlay .loading-sub{color:#1c2433!important}
+body.light #loading-overlay .spinner{border-color:rgba(0,0,0,.15);border-top-color:#e94560}
+body.light #player-error{background:rgba(255,255,255,.88)!important;color:#000!important}
