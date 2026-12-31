@@ -566,3 +566,14 @@ body.light .card,body.light .player-card,body.light .channel-card,body.light .su
 body.light #main,body.light #sidebar{border-color:#dde3ec!important}
 body.light .channel-section,body.light #channel-list,body.light #channel-count{border-color:#dde3ec!important}
 body.light #mobile-sub-chips,body.light .channel-section,body.light #channel-count,body.light #channel-list{background:#fff!important;border-color:#dde3ec!important}
+@media (max-width:768px){
+ #mobile-sub-chips{margin-top:12px;box-shadow:none!important}
+ .channel-section,#channel-count,#channel-list{box-shadow:none!important}
+ #channel-list{border-radius:0 0 16px 16px}
+}
+@media (max-width:768px){
+ #main{margin:12px 12px 0;border-radius:16px}
+ #mobile-sub-chips{margin:12px 12px 0;border-radius:16px 16px 0 0}
+ .channel-section,#channel-count{margin:0 12px}
+ #channel-list{margin:0 12px 12px;border-radius:0 0 16px 16px}
+}

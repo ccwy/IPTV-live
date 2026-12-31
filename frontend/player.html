@@ -633,7 +633,7 @@
     // 切回正在播放的订阅源时，滚动定位到播放频道（分组+名称+源一致才定位）
     if (currentChannel && playingPlaylistKey && playingPlaylistKey === activePlaylistKey) {
       var act = channelList.querySelector('.channel-item.active');
-      if (act) requestAnimationFrame(function(){ act.scrollIntoView({ block: 'center' }); });
+      if (act) { var doScroll=function(){ act.scrollIntoView({ block: 'center' }); }; requestAnimationFrame(doScroll); setTimeout(doScroll,300); }
     }
   }
 
