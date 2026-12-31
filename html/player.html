@@ -905,8 +905,7 @@ body {
       .then(function(text) {
         var channels = parseM3U(text);
         if (channels.length === 0) throw new Error('未解析到任何频道');
-        allChannels = channels; currentChannel = null; hideLineSwitch();
-        mobileStopPlayback();
+        allChannels = channels; // 切订阅源不停播：当前频道继续播，点新频道才切换
         currentPlaylistName = name || '';
         buildGroupSelect();
         renderChannelList();
@@ -1576,8 +1575,7 @@ body {
   function applyRewritten(rewritten, name, key) {
     var channels = parseM3U(rewritten);
     if (channels.length === 0) { setStatus('未解析到任何频道', 'status-error'); return false; }
-    allChannels = channels; currentChannel = null; hideLineSwitch();
-    mobileStopPlayback();
+    allChannels = channels; // 切订阅源不停播
     currentPlaylistName = name || '';
     buildGroupSelect();
     renderChannelList();
@@ -1599,13 +1597,7 @@ body {
         if (urlInput.value.trim() === url) urlInput.value = '';
         // 删除的是当前正在使用的播放列表,清理频道状态并停止播放
         allChannels = [];
-        currentChannel = null;
-        currentPlaylistName = '';
-        destroyHls();
-        video.classList.remove('frame-ready'); hideLoading();
-        try { video.pause(); video.removeAttribute('src'); video.load(); } catch(e) {}
-        mobilePlaying = false; updateMobilePlayUI();
-        channelNameOverlay.classList.remove('show');
+        currentPlaylistName = ''; // 删源不停播，当前画面继续
         if (overlayTimer) { clearTimeout(overlayTimer); overlayTimer = null; }
         buildGroupSelect();
         renderChannelList();
