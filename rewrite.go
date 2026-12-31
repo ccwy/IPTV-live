@@ -101,8 +101,10 @@ const maxRewriteLines = 50000
 // 可信令牌前缀：内置源重写出的分片令牌在加密前加此前缀，解密时识别为可信源
 const trustedTokenPrefix = "trusted\n"
 
-func encryptStreamURL(absolute string, trusted bool) string {
-	if trusted {
+// encryptStreamURL 按播放链接逐条判断可信：链接与源（baseUrl）同主机才带可信前缀；
+// baseUrl 为空表示自有文件（持久化目录），整表可信。异主机内网链接不带前缀，连接时拦截。
+func encryptStreamURL(absolute, baseUrl string, trusted bool) string {
+	if trusted && (baseUrl == "" || strings.EqualFold(urlHost(absolute), urlHost(baseUrl))) {
 		absolute = trustedTokenPrefix + absolute
 	}
 	return encryptURL(absolute)
@@ -138,7 +140,7 @@ func rewriteM3U8(content, baseUrl string, trusted bool) string {
 		// 非注释非空行 = URL 行（媒体段、子播放列表、或 m3u 频道流 URL）
 		absolute := resolveUrl(trimmed, baseUrl)
 		if absolute != "" {
-			rewritten[i] = "/stream?s=" + encryptStreamURL(absolute, trusted)
+			rewritten[i] = "/stream?s=" + encryptStreamURL(absolute, baseUrl, trusted)
 		} else {
 			rewritten[i] = line
 		}
@@ -159,7 +161,7 @@ func rewriteAttributes(line, baseUrl string, trusted bool) string {
 		uri := match[len(`URI="`) : len(match)-len(`"`)]
 		absolute := resolveUrl(uri, baseUrl)
 		if absolute != "" {
-			return `URI="/stream?s=` + encryptStreamURL(absolute, trusted) + `"`
+			return `URI="/stream?s=` + encryptStreamURL(absolute, baseUrl, trusted) + `"`
 		}
 		return match
 	})

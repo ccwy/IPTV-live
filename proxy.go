@@ -89,17 +89,29 @@ func privateTargetAllowed(ip net.IP, port string) bool {
 	return false
 }
 
-// 可信源标记：服务端配置的内置播放列表（PLAYLISTS）及其重写出的分片令牌视为可信，
-// 允许访问内网目标（仍拦截回环/链路本地/元数据段）。用户输入的自定义源不带此标记。
+// 可信源标记：按播放链接逐条判断——链接与配置源同主机才可信（允许内网目标，
+// 仍拦截回环/链路本地/元数据段）；异主机内网链接不继承可信，防第三方源混入内网地址。
+// ctx 值存可信主机名（host:port 形式与 URL Host 一致）；空串表示不可信。
 type trustedSourceKey struct{}
 
-func withTrustedSource(ctx context.Context) context.Context {
-	return context.WithValue(ctx, trustedSourceKey{}, true)
+func withTrustedSource(ctx context.Context, host string) context.Context {
+	return context.WithValue(ctx, trustedSourceKey{}, host)
+}
+
+func trustedHost(ctx context.Context) string {
+	v, _ := ctx.Value(trustedSourceKey{}).(string)
+	return v
 }
 
 func isTrustedSource(ctx context.Context) bool {
-	v, _ := ctx.Value(trustedSourceKey{}).(bool)
-	return v
+	return trustedHost(ctx) != ""
+}
+
+func urlHost(raw string) string {
+	if u, err := url.Parse(raw); err == nil {
+		return u.Host
+	}
+	return ""
 }
 
 // 上游 TLS 证书校验开关：默认跳过校验（部分小众直播源使用自签名证书）；
@@ -552,7 +564,7 @@ func handleBuiltinPlaylist(w http.ResponseWriter, r *http.Request) {
 	// 未命中：经捕获器执行真实代理；成功(200)则缓存最终响应体
 	cw := newCaptureWriter()
 	innerRec := &responseRecorder{ResponseWriter: cw}
-	proxyByTargetUrl(innerRec, r.WithContext(withTrustedSource(r.Context())), all[id].URL)
+	proxyByTargetUrl(innerRec, r.WithContext(withTrustedSource(r.Context(), urlHost(all[id].URL))), all[id].URL)
 
 	status := cw.status
 	if status == 0 {
@@ -619,7 +631,8 @@ func handleStream(w http.ResponseWriter, r *http.Request) {
 
 	if strings.HasPrefix(targetUrlStr, trustedTokenPrefix) {
 		targetUrlStr = strings.TrimPrefix(targetUrlStr, trustedTokenPrefix)
-		r = r.WithContext(withTrustedSource(r.Context()))
+		// 令牌签发时已校验与源同主机；可信主机锁定为该链接自身主机，重定向异主机即失去可信
+		r = r.WithContext(withTrustedSource(r.Context(), urlHost(targetUrlStr)))
 	}
 	logDebugf("[STREAM] 解密成功，代理请求 url=%s client=%s", targetUrlStr, r.RemoteAddr)
 	proxyByTargetUrl(rec, r, targetUrlStr)
@@ -675,6 +688,12 @@ func fetchUpstreamClient(rec *responseRecorder, r *http.Request, targetUrlStr st
 	}
 
 	target, err := url.Parse(targetUrlStr)
+	if err == nil {
+		if th := trustedHost(r.Context()); th != "" && !strings.EqualFold(target.Host, th) {
+			// 重定向到异主机：失去可信，内网目标按普通源拦截（公网不受影响）
+			r = r.WithContext(withTrustedSource(r.Context(), ""))
+		}
+	}
 	if err != nil {
 		logWarnf("[PROXY] 400 无效重定向URL url=%s err=%v", targetUrlStr, err)
 		sendJSON(rec, http.StatusBadRequest, map[string]string{"error": "无效的重定向URL: " + targetUrlStr})
@@ -1087,6 +1106,10 @@ func rewritePlaylistLogos(body []byte, playlistURL string) []byte {
 		abs := base.ResolveReference(ref)
 		if abs.Scheme != "http" && abs.Scheme != "https" {
 			return m
+		}
+		if playlistURL != "" && !strings.EqualFold(abs.Host, base.Host) {
+			// 异主机台标不继承可信：公网台标正常代理，内网台标按普通源拦截
+			return []byte(`tvg-logo="/stream?s=` + encryptURL(abs.String()) + `"`)
 		}
 		return []byte(`tvg-logo="/stream?s=` + encryptURL(trustedTokenPrefix+abs.String()) + `"`)
 	})

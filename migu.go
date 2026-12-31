@@ -522,7 +522,7 @@ func handleMigu(w http.ResponseWriter, r *http.Request) {
 	if u, err := url.Parse(playURL); err == nil {
 		logInfof("[MIGU] 取流成功 ch=%s host=%s path=%s", ch, u.Host, u.Path)
 	}
-	proxyByTargetUrlClient(rec, r.WithContext(withTrustedSource(r.Context())), playURL, miguStreamClient)
+	proxyByTargetUrlClient(rec, r.WithContext(withTrustedSource(r.Context(), urlHost(playURL))), playURL, miguStreamClient)
 }
 
 func isDigits(s string) bool {
