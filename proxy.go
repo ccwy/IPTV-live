@@ -486,10 +486,17 @@ func handleBuiltinPlaylist(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	all := allBuiltinPlaylists()
 	id, err := strconv.Atoi(idStr)
-	if err != nil || id < 0 || id >= len(builtinPlaylists) {
+	if err != nil || id < 0 || id >= len(all) {
 		logWarnf("[PROXY] 400 无效播放列表 id=%s", idStr)
 		sendJSON(rec, http.StatusBadRequest, map[string]string{"error": "无效的播放列表 id: " + idStr})
+		return
+	}
+
+	// 持久化目录文件源：实时读文件重写（内置源可信语义），放新文件/改文件不用重启
+	if all[id].File != "" {
+		servePlaylistFile(rec, all[id].File)
 		return
 	}
 
@@ -510,7 +517,7 @@ func handleBuiltinPlaylist(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 咪咕内置源：直接输出频道表（自带缓存，不走通用代理）
-	if builtinPlaylists[id].URL == "migu://" {
+	if all[id].URL == "migu://" {
 		handleMiguList(rec, r)
 		return
 	}
@@ -518,7 +525,7 @@ func handleBuiltinPlaylist(w http.ResponseWriter, r *http.Request) {
 	// 未命中：经捕获器执行真实代理；成功(200)则缓存最终响应体
 	cw := newCaptureWriter()
 	innerRec := &responseRecorder{ResponseWriter: cw}
-	proxyByTargetUrl(innerRec, r.WithContext(withTrustedSource(r.Context())), builtinPlaylists[id].URL)
+	proxyByTargetUrl(innerRec, r.WithContext(withTrustedSource(r.Context())), all[id].URL)
 
 	status := cw.status
 	if status == 0 {
@@ -526,7 +533,7 @@ func handleBuiltinPlaylist(w http.ResponseWriter, r *http.Request) {
 	}
 	body := cw.buf.Bytes()
 	if status == http.StatusOK {
-		body = rewritePlaylistLogos(body, builtinPlaylists[id].URL)
+		body = rewritePlaylistLogos(body, all[id].URL)
 	}
 	if status == http.StatusOK {
 		hdr := make(http.Header, len(cw.header))

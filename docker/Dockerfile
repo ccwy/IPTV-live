@@ -23,6 +23,10 @@ ENV LOG_LEVEL=""
 # 资源加载密码（可选）：仅对自定义源/本地上传生效，内置(预置)源无需密码；留空则不校验
 ENV LOAD_PASSWORD=""
 
+# 持久化订阅源目录：/data/playlists 下的 .m3u/.m3u8 自动加载为内置源
+ENV PLAYLIST_DIR="/data/playlists"
+VOLUME ["/data"]
+
 # 暴露端口（支持 PORT 环境变量覆盖，默认 19890）
 EXPOSE 19890
 

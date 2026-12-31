@@ -23,6 +23,7 @@ var version = "dev"
 type playlistItem struct {
 	Name string `json:"name"`
 	URL  string `json:"url"`
+	File string `json:"-"` // 持久化目录订阅源文件路径（PLAYLIST_DIR），非空时读文件而非代理 URL
 }
 
 // MIME 类型表（静态文件服务）
@@ -83,6 +84,7 @@ func main() {
 		port = defaultPort
 	}
 	loadPlaylists()
+	ensurePlaylistDir()
 	initAesKey()
 
 	http.HandleFunc("/", routeHandler)
@@ -145,8 +147,9 @@ func routeHandler(w http.ResponseWriter, r *http.Request) {
 		handleRewrite(w, r)
 	case "/config":
 		// 返回播放列表信息，仅含 id 和 name，不含 url（防止源地址明文暴露）
-		safePlaylists := make([]map[string]any, len(builtinPlaylists))
-		for i, p := range builtinPlaylists {
+		all := allBuiltinPlaylists()
+		safePlaylists := make([]map[string]any, len(all))
+		for i, p := range all {
 			safePlaylists[i] = map[string]any{"id": i, "name": p.Name}
 		}
 		sendJSON(w, http.StatusOK, map[string]any{

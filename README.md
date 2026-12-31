@@ -226,3 +226,8 @@ docker run -d -p 19890:19890 --env-file playlist.env iptvlive:latest
 ├── README.md
 └── LICENSE
 ```
+
+
+## 持久化订阅源目录
+
+把 `.m3u`/`.m3u8` 文件放进订阅源目录（Docker 默认 `./data/playlists/`，群晖默认套件 var 目录 `playlists/`，可用 `PLAYLIST_DIR` 环境变量改），自动加载为内置源，文件名即源名，放新文件/改文件不用重启。
