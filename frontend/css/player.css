@@ -562,3 +562,7 @@ body.light #player-error .err-title,body.light #player-error .err-sub{color:#000
 body.light #loading-overlay .loading-name,body.light #loading-overlay .loading-sub{color:#000!important}
 @media (max-width:768px){body.light .sub-section{background:#fff!important;border-color:#dde3ec!important}}
 body.light #playlists{background:#fff!important;border-color:#dde3ec!important}
+body.light .card,body.light .player-card,body.light .channel-card,body.light .sub-card,body.light .sub-add-card,body.light #playlists,body.light .sub-section{border-color:#dde3ec!important}
+body.light #main,body.light #sidebar{border-color:#dde3ec!important}
+body.light .channel-section,body.light #channel-list,body.light #channel-count{border-color:#dde3ec!important}
+body.light #mobile-sub-chips,body.light .channel-section,body.light #channel-count,body.light #channel-list{background:#fff!important;border-color:#dde3ec!important}
