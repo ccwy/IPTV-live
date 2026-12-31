@@ -128,6 +128,7 @@
   var specsDetail = document.getElementById('specs-detail');
   var subChips = document.getElementById('mobile-sub-chips');
   var activePlaylistKey = '';
+  var playingPlaylistKey = ''; // 正在播放频道所属源，切源看同名频道不高亮
   var mobilePlaying = false;
   var specsVariants = [];   // 当前频道主清单 EXT-X-STREAM-INF 变体（iOS 原生路径靠它显示编码）
   var specsFetchSeq = 0;
@@ -549,7 +550,7 @@
     function appendChannel(ch) {
       (function(ch) {
         var li = document.createElement('li');
-        li.className = 'channel-item' + (currentChannel && currentChannel._key === ch._key ? ' active' : '');
+        li.className = 'channel-item' + (currentChannel && playingPlaylistKey === activePlaylistKey && currentChannel._key === ch._key ? ' active' : '');
         li.setAttribute('data-key', ch._key);
 
         // logo（有图用img，无图用首字母占位）
@@ -688,6 +689,7 @@
     ch.lineIndex = lineIdx;
     ch.url = ch.lines[lineIdx].url;
     currentChannel = ch;
+    if (!isFailover) playingPlaylistKey = activePlaylistKey;
     mobilePlaying = true;
     video.classList.remove('frame-ready'); // 新频道首帧就绪前隐藏，避免旧帧/未适配尺寸闪烁
     showLoading(ch.name); // 缓冲动画层，首帧 playing 后淡出
