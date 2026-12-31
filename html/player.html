@@ -124,7 +124,24 @@ body {
 #player-area { flex: 1; background: #000; position: relative; overflow: hidden; }
 /* video 绝对铺满容器，尺寸不随元数据/首帧变化；首帧就绪前隐藏，避免未适配尺寸闪一下 */
 #video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; background: #000; opacity: 0; }
+#video { transition: opacity .35s ease; }
 #video.frame-ready { opacity: 1; }
+/* 缓冲层：点频道到首帧之间显示动画+频道名，首帧淡入后淡出，不黑屏 */
+#loading-overlay {
+  position: absolute; inset: 0; z-index: 11; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 14px; pointer-events: none;
+  background: linear-gradient(135deg, #16213e, #0f3460 70%, #1a1a2e);
+  opacity: 0; transition: opacity .35s ease;
+}
+#loading-overlay.show { opacity: 1; }
+#loading-overlay .spinner {
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 3px solid rgba(255,255,255,.18); border-top-color: #e94560;
+  animation: iptv-spin .8s linear infinite;
+}
+@keyframes iptv-spin { to { transform: rotate(360deg); } }
+#loading-overlay .loading-name { font-size: 17px; font-weight: 600; color: #fff; max-width: 86%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#loading-overlay .loading-sub { font-size: 12px; color: #a0a0c0; letter-spacing: 2px; }
 #channel-name-overlay {
   position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
   background: rgba(0,0,0,.65); color: #fff; padding: 6px 18px; border-radius: 20px;
@@ -550,6 +567,7 @@ body {
         <button type="button" id="idle-search">搜索频道</button>
       </div>
     </div>
+    <div id="loading-overlay"><div class="spinner"></div><div class="loading-name" id="loading-name"></div><div class="loading-sub">缓冲中</div></div>
     <div id="channel-name-overlay"></div>
     <div id="player-controls">
       <button id="btn-play" title="播放/暂停">▶</button>
@@ -1169,6 +1187,7 @@ body {
     currentChannel = ch;
     mobilePlaying = true;
     video.classList.remove('frame-ready'); // 新频道首帧就绪前隐藏，避免旧帧/未适配尺寸闪烁
+    showLoading(ch.name); // 缓冲动画层，首帧 playing 后淡出
     updateMobilePlayUI();
     destroyHls();
     if (!isFailover) triedLines = {};
@@ -1395,7 +1414,13 @@ body {
   });
   video.addEventListener('play', function() { btnPlay.textContent = '⏸'; scheduleHide(); });
   // 首帧就绪才显示画面：此前 video 隐藏，出现时已按容器尺寸 object-fit 适配，不闪未适配尺寸
+  var loadingOverlay = document.getElementById('loading-overlay');
+  var loadingName = document.getElementById('loading-name');
+  function showLoading(name) { if (loadingName) loadingName.textContent = name || ''; if (loadingOverlay) loadingOverlay.classList.add('show'); }
+  function hideLoading() { if (loadingOverlay) loadingOverlay.classList.remove('show'); }
   function markFrameReady() { video.classList.add('frame-ready'); }
+  video.addEventListener('playing', hideLoading);
+  video.addEventListener('waiting', function() { if (currentChannel) showLoading(currentChannel.name); });
   video.addEventListener('loadeddata', markFrameReady);
   video.addEventListener('canplay', markFrameReady);
   video.addEventListener('playing', markFrameReady);
@@ -1577,7 +1602,7 @@ body {
         currentChannel = null;
         currentPlaylistName = '';
         destroyHls();
-        video.classList.remove('frame-ready');
+        video.classList.remove('frame-ready'); hideLoading();
         try { video.pause(); video.removeAttribute('src'); video.load(); } catch(e) {}
         mobilePlaying = false; updateMobilePlayUI();
         channelNameOverlay.classList.remove('show');
@@ -1689,7 +1714,7 @@ body {
   }
   function mobileStopPlayback() {
     mobilePlaying = false;
-    video.classList.remove('frame-ready');
+    video.classList.remove('frame-ready'); hideLoading();
     destroyHls();
     try { video.pause(); video.removeAttribute('src'); video.load(); } catch(e) {}
     hideLineSwitch();
