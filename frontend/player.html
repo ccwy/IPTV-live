@@ -853,7 +853,9 @@
   dtabSubs.addEventListener('click', function() { setDesktopTab('subs'); });
   // 移动端在订阅页点选播放列表后自动回播放页
   playlistWrap.addEventListener('click', function(e) {
-    if (e.target.classList && (e.target.classList.contains('playlist-btn') || e.target.closest('.sub-card'))) { if (isMobile) setMobileTab('play'); else setDesktopTab('channel'); }
+    var card = e.target.closest ? e.target.closest('.sub-card') : null;
+    if (card && authRequired && !authToken && card.getAttribute('data-key') && card.getAttribute('data-key').indexOf('builtin:') !== 0) { promptPassword(); return; }
+    if (e.target.classList && (e.target.classList.contains('playlist-btn') || card)) { if (isMobile) setMobileTab('play'); else setDesktopTab('channel'); }
   });
 
   /* ===== 事件绑定 ===== */
@@ -1510,7 +1512,7 @@
     cards.className = 'sub-cards';
     function addCard(name, key, builtin, url, onClick, onDelete) {
       var card = document.createElement('div');
-      card.className = 'sub-card' + (activePlaylistKey === key ? ' active' : '');
+      card.className = 'sub-card' + (activePlaylistKey === key ? ' active' : ''); card.setAttribute('data-key', key);
       var nm = document.createElement('div');
       nm.className = 'sub-name';
       nm.textContent = name;
@@ -1545,6 +1547,7 @@
     });
     customPlaylists.forEach(function(p) {
       addCard(p.name, p.url, false, p.url, function() {
+        if (authRequired && !authToken) { promptPassword(); return; }
         loadCustomPlaylist(p);
         if (isMobile) setMobileTab('play');
       }, function() { removeCustomPlaylist(p.url); });
