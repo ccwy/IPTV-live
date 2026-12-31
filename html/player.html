@@ -373,7 +373,7 @@ body {
       <button type="button" id="btn-next" disabled>下一台</button>
       <button type="button" id="btn-stop" disabled>停止</button>
     </div>
-    <div class="specs collapsed" id="specs"><span id="specs-arrow">▶</span> 播放规格 <span id="specs-state">未播放</span><span class="specs-detail" id="specs-detail"></span></div>
+    <div class="specs collapsed" id="specs"><span id="specs-arrow">▶</span> 参数<span class="specs-detail" id="specs-detail">未播放</span></div>
   </div>
   <div id="mobile-sub-chips"></div>
   <div class="sidebar-section channel-section">
@@ -444,7 +444,6 @@ body {
   var btnStop = document.getElementById('btn-stop');
   var specsEl = document.getElementById('specs');
   var specsArrow = document.getElementById('specs-arrow');
-  var specsState = document.getElementById('specs-state');
   var specsDetail = document.getElementById('specs-detail');
   var subChips = document.getElementById('mobile-sub-chips');
   var activePlaylistKey = '';
@@ -1503,12 +1502,10 @@ body {
     }
     btnPrev.disabled = btnNext.disabled = btnStop.disabled = !playing;
     if (!playing) {
-      specsState.textContent = '未播放';
-      specsDetail.textContent = '';
+      specsDetail.textContent = '未播放'; // 状态文字在折叠详情内，标题行只显示「▶ 参数」不闪
       specsEl.classList.add('collapsed');
       specsArrow.textContent = '▶';
     } else {
-      specsState.textContent = '';
       // 默认折叠：只显示标题行，详情点击展开；探测结果回来不自动展开，避免布局跳动闪烁
       specsEl.classList.add('collapsed');
       specsArrow.textContent = '▶';
@@ -1544,7 +1541,7 @@ body {
     var collapsed = specsEl.classList.toggle('collapsed');
     specsArrow.textContent = collapsed ? '▶' : '▼';
   });
-  // 播放规格探测：分辨率取 video 实际尺寸；编码/profile/帧率取 hls.js 当前 level（iOS 原生拿不到则不显示）
+  // 参数探测：分辨率取 video 实际尺寸；编码/profile/帧率取 hls.js 当前 level（iOS 原生拿不到则不显示）
   function codecName(codec) {
     if (!codec) return '';
     var c = String(codec).toLowerCase();
@@ -1565,7 +1562,7 @@ body {
     if (c.indexOf('opus') === 0) return 'Opus';
     return '';
   }
-  // 播放规格：起播稳定后（延迟 8 秒且缓冲 ahead ≥10 秒）才异步探测，不与播放抢带宽
+  // 参数：起播稳定后（延迟 8 秒且缓冲 ahead ≥10 秒）才异步探测，不与播放抢带宽
   // （银河互联实测早探测会卡顿）；缓冲不足每 5 秒复查、最多 6 次仍不足则放弃本频道探测。
   // 每频道只探测一次并缓存，失败不重试；换台取消/忽略旧探测。清单解析 + 后端 /specs 合并显示。
   function bufferedAhead() {
@@ -1696,8 +1693,7 @@ body {
     if (probed.sampleRate) parts.push((probed.sampleRate / 1000) + ' kHz');
     if (probed.audioBitrate) parts.push(probed.audioBitrate + ' kbps');
     if (variant && variant.bandwidth) parts.push((variant.bandwidth / 1000000).toFixed(1) + ' Mbps');
-    specsDetail.textContent = parts.join(' · ');
-    specsState.textContent = parts.length ? '' : '暂无信息'; // 规格行一直显示，无信息显示状态文字
+    specsDetail.textContent = parts.length ? parts.join(' · ') : '暂无信息'; // 状态/规格都在折叠详情内，标题行不变不闪
   }
   video.addEventListener('loadedmetadata', updateSpecs);
   video.addEventListener('resize', updateSpecs);
