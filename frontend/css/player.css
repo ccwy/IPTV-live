@@ -558,3 +558,7 @@ body.light #loading-overlay .loading-name{color:#000!important}
 body.light #loading-overlay .loading-sub{color:#1c2433!important}
 body.light #loading-overlay .spinner{border-color:rgba(0,0,0,.15);border-top-color:#e94560}
 body.light #player-error{background:rgba(255,255,255,.88)!important;color:#000!important}
+body.light #player-error .err-title,body.light #player-error .err-sub{color:#000!important}
+body.light #loading-overlay .loading-name,body.light #loading-overlay .loading-sub{color:#000!important}
+@media (max-width:768px){body.light .sub-section{background:#fff!important;border-color:#dde3ec!important}}
+body.light #playlists{background:#fff!important;border-color:#dde3ec!important}
