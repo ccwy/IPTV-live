@@ -15,7 +15,6 @@ COPY --from=builder /iptv-live /iptv-live
 # 环境变量（群晖创建容器时全部可见可改，值即代码默认值）
 ENV PORT="19890"
 ENV PLAYLISTS='[{"name":"咪咕","url":"migu://"}]'
-ENV PLAYLIST_DIR="/data/playlists"
 ENV LOG_LEVEL="info"
 ENV LOAD_PASSWORD="-"
 ENV UPSTREAM_UA="AptvPlayer/1.5.13"

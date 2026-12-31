@@ -34,7 +34,7 @@
 
 ```bash
 docker build -t iptvlive -f docker/Dockerfile .
-docker run -d -p 8883:19890 iptvlive
+docker run -d -p 19890:19890 iptvlive
 ```
 
 ### 从 Release 下载镜像运行
@@ -44,7 +44,7 @@ docker run -d -p 8883:19890 iptvlive
 
 ```bash
 docker load -i iptv-live_docker_x86_x64_v1.0.0.tar
-docker run -d -p 8883:19890 iptvlive:latest
+docker run -d -p 19890:19890 iptvlive:latest
 ```
 
 启动后访问 http://localhost:19890 即可观看。
@@ -93,7 +93,7 @@ services:
     image: iptvlive:latest          # 本地导入的镜像名，无需从远程仓库拉取
     container_name: iptvlive
     ports:
-      - "8883:19890"                  # 左侧为 NAS 访问端口，可按需修改
+      - "19890:19890"                  # 左侧为 NAS 访问端口，可按需修改
     environment:
       # 内置播放列表（JSON 数组，每项含 name 和 url）
       PLAYLISTS: '[{"name":"咪咕","url":"migu://"},{"name":"IPTV-Global","url":"https://iptv-org.github.io/iptv/index.m3u"},{"name":"CCTV","url":"https://example.com/cctv.m3u"},{"name":"港澳台","url":"https://example.com/hk-mo-tw.m3u"}]'
@@ -123,7 +123,7 @@ services:
 - YAML 中 JSON 字符串需用**单引号**包裹，内部双引号无需转义
 - `PLAYLISTS` 控制侧边栏内置列表按钮；Docker 镜像与群晖 SPK 默认值为咪咕源 `[{"name":"咪咕","url":"migu://"}]`，自行设置则整体覆盖
 - 格式非法时不会导致服务崩溃，仅在日志输出警告并忽略
-- 启动后访问 `http://<NAS-IP>:8883` 即可观看
+- 启动后访问 `http://<NAS-IP>:19890` 即可观看
 
 ### 配置内置播放列表
 
@@ -132,7 +132,7 @@ services:
 `PLAYLISTS` 为 JSON 数组格式，每项包含 `name`（显示名称）和 `url`（M3U 地址）：
 
 ```bash
-docker run -d -p 8883:19890 \
+docker run -d -p 19890:19890 \
   -e PLAYLISTS='[{"name":"IPTV-Global","url":"https://iptv-org.github.io/iptv/index.m3u"},{"name":"CCTV","url":"https://example.com/cctv.m3u"},{"name":"港澳台","url":"https://example.com/hk-mo-tw.m3u"}]' \
   iptvlive:latest
 ```
