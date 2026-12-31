@@ -51,6 +51,7 @@ var mimeTypes = map[string]string{
 	".m3u":  "application/vnd.apple.mpegurl",
 	".m3u8": "application/vnd.apple.mpegurl",
 	".ts":   "video/mp2t",
+	".flv":  "video/x-flv",
 	".mp4":  "video/mp4",
 	".txt":  "text/plain; charset=utf-8",
 }
