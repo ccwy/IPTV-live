@@ -628,6 +628,11 @@
       list.forEach(appendChannel);
     }
     channelList.appendChild(frag);
+    // 切回正在播放的订阅源时，滚动定位到播放频道（分组+名称+源一致才定位）
+    if (currentChannel && playingPlaylistKey && playingPlaylistKey === activePlaylistKey) {
+      var act = channelList.querySelector('.channel-item.active');
+      if (act) act.scrollIntoView({ block: 'center' });
+    }
   }
 
   // 移动端检测（HLS 配置与控制条隐藏均需使用，需在 playChannel 定义前声明）
