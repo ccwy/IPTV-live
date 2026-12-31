@@ -65,12 +65,13 @@ func allBuiltinPlaylists() []playlistItem {
 // servePlaylistFile 读取目录订阅源文件并重写为 /stream 令牌（可信语义同内置源）。
 func servePlaylistFile(rec *responseRecorder, file string) {
 	// 防路径穿越：文件必须位于订阅源目录内
-	dir, err := filepath.Abs(playlistDir())
+	dir, err := filepath.EvalSymlinks(playlistDir())
 	if err != nil {
 		sendJSON(rec, http.StatusInternalServerError, map[string]string{"error": "订阅源目录不可用"})
 		return
 	}
-	abs, err := filepath.Abs(file)
+	// EvalSymlinks 解析软链后再校验，目录内软链指向外部文件也拒绝
+	abs, err := filepath.EvalSymlinks(file)
 	if err != nil || !strings.HasPrefix(abs, dir+string(os.PathSeparator)) {
 		sendJSON(rec, http.StatusBadRequest, map[string]string{"error": "无效的订阅源文件"})
 		return
