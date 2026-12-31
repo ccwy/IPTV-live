@@ -153,8 +153,8 @@ func rewriteM3U8(content, baseUrl string, trusted string) string {
 	}
 
 	out := strings.Join(rewritten, "\n")
-	// 所有媒体列表：iOS 原生 HLS 缓冲小、贴直播边缘易卡顿，加起始偏移往后播留缓冲（PC hls.js 本就有 8 片同步）；主列表无 EXTINF 不加
-	if strings.Contains(out, "#EXTINF") && !strings.Contains(out, "#EXT-X-START") {
+	// 仅咪咕媒体列表加起始偏移（iOS 贴边缘易卡）；其他源尤其单播长分片加偏移会被追赶倍速耗尽缓冲、反复缓冲
+	if strings.Contains(baseUrl, "miguvideo.com") && strings.Contains(out, "#EXTINF") && !strings.Contains(out, "#EXT-X-START") {
 		out = strings.Replace(out, "#EXTM3U", "#EXTM3U\n#EXT-X-START:TIME-OFFSET=-24,PRECISE=NO", 1)
 	}
 	return out
