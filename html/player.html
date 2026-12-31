@@ -160,7 +160,7 @@ body {
 /* 移动端顶部栏（桌面隐藏） */
 #mobile-topbar { display: none; }
 /* 移动端新增元素（桌面隐藏） */
-#mobile-idle, #mobile-info, #mobile-sub-chips, .sub-cards, .sub-cards-title, .sub-add-title, #desktop-tabs { display: none; }
+#mobile-idle, #mobile-info, #mobile-sub-chips, .sub-cards, .sub-cards-title, .sub-add-title, #desktop-tabs, #repo-footer { display: none; }
 .group-header { display: none; }
 .status-loading { color: #e94560; }
 .status-error { color: #ff0000; }
@@ -168,7 +168,7 @@ body {
 
 /* ===== PC端：顶部栏 + 左播放器卡 + 右频道/订阅两卡切换（深色同移动端） ===== */
 @media (min-width: 769px) {
-  body { display: grid; grid-template-rows: auto 1fr; grid-template-columns: minmax(0,1fr) 368px; background: #14142b; }
+  body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0,1fr) 368px; background: #14142b; }
   #mobile-topbar {
     display: flex; align-items: center; grid-column: 1 / -1;
     padding: 12px 18px; background: #0f3460; border-bottom: 1px solid #1a4a7a;
@@ -178,7 +178,7 @@ body {
   #mobile-topbar .tabs { display: none; }
   /* 左：播放器卡 */
   #main {
-    grid-column: 1; grid-row: 2; margin: 16px 0 16px 16px; min-height: 0; align-self: start;
+    grid-column: 1; grid-row: 2; margin: 16px 0 0 16px; min-height: 0; align-self: start;
     background: #1d2947; border: 1px solid rgba(26,74,122,.55);
     border-radius: 16px; box-shadow: 0 4px 16px rgba(0,0,0,.35); overflow: hidden;
   }
@@ -200,6 +200,9 @@ body {
   #mobile-info .specs { margin-top: 8px; font-size: 12px; color: #a0a0c0; cursor: pointer; }
   #mobile-info .specs .specs-detail { display: block; margin-top: 4px; color: #d0d0e0; word-break: break-all; }
   #mobile-info .specs.collapsed .specs-detail { display: none; }
+  #repo-footer { display: block; grid-column: 1; grid-row: 3; padding: 10px 16px 14px; font-size: 12px; color: #7a7a9a; }
+  #repo-footer a { color: #a0c0e0; text-decoration: none; }
+  #repo-footer a:hover { color: #fff; text-decoration: underline; }
   /* 未播放占位（同移动端） */
   #mobile-idle {
     display: flex; flex-direction: column; justify-content: center; gap: 8px;
@@ -219,7 +222,7 @@ body {
   #mobile-idle #idle-watch { background: #fff; color: #16213e; border-color: #fff; font-weight: 600; }
   /* 右：频道/订阅切换 + 卡片 */
   #sidebar {
-    grid-column: 2; grid-row: 2; width: auto; min-width: 0; min-height: 0;
+    grid-column: 2; grid-row: 2 / 4; width: auto; min-width: 0; min-height: 0;
     margin: 16px; background: transparent; border-right: none;
   }
   #sidebar.collapsed { margin-left: 16px; }
@@ -567,6 +570,7 @@ body {
     <div class="specs collapsed" id="specs"><span id="specs-arrow">▶</span> 参数<span class="specs-detail" id="specs-detail">未播放</span></div>
   </div>
 </main>
+<div id="repo-footer">开源地址：<a href="https://github.com/ccwy/IPTV-live" target="_blank" rel="noopener">github.com/ccwy/IPTV-live</a></div>
 
 <script>
 (function() {
