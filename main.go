@@ -131,7 +131,11 @@ func routeHandler(w http.ResponseWriter, r *http.Request) {
 		// 播放规格探测：传首分片 /stream?s= 令牌，后端 Range 拉头部解析 TS 返回编码等
 		handleSpecs(w, r)
 	case "/migu":
-		// 咪咕内置源：频道表 / 取流代理（PLAYLISTS 中 url="migu://" 启用）
+		// 咪咕内置源：频道表 / 取流代理（仅 PLAYLISTS 中 url="migu://" 时启用，未配置 404）
+		if !miguEnabled() {
+			http.NotFound(w, r)
+			return
+		}
 		handleMigu(w, r)
 	case "/playlist":
 		// 内置播放列表代理：按 id 解析服务端配置的 URL，URL 不暴露给客户端

@@ -9,7 +9,6 @@ package main
 
 import (
 	"crypto/md5"
-	"crypto/tls"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -56,9 +55,21 @@ var miguStreamClient = func() *http.Client {
 	return &http.Client{CheckRedirect: upstreamClient.CheckRedirect, Transport: tr}
 }()
 
+// 咪咕 API 客户端：复用上游 Transport（dialControl SSRF 校验+同口径 TLS），
+// 防止咪咕域名 DNS 被劫持/接口重定向到内网时被引到内网；咪咕公网域名不受影响。
+// 重定向自动跟随但逐跳校验 scheme 与次数，每跳连接仍经 dialControl 按实际 IP 校验。
 var miguHTTPClient = &http.Client{
 	Timeout:   10 * time.Second,
-	Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: upstreamInsecureSkipVerify}},
+	Transport: upstreamClient.Transport.(*http.Transport).Clone(),
+	CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 5 {
+			return fmt.Errorf("重定向次数过多")
+		}
+		if req.URL.Scheme != "http" && req.URL.Scheme != "https" {
+			return fmt.Errorf("不支持的重定向协议: %s", req.URL.Scheme)
+		}
+		return nil
+	},
 }
 
 func miguMD5(s string) string {
@@ -472,6 +483,17 @@ func handleMiguList(rec *responseRecorder, r *http.Request) {
 	rec.Header().Set("Content-Type", "application/vnd.apple.mpegurl; charset=utf-8")
 	rec.WriteHeader(http.StatusOK)
 	_, _ = rec.Write([]byte(b.String()))
+}
+
+// miguEnabled PLAYLISTS 是否配置了咪咕源；未配置时 /migu 路由不启用，
+// 防止外部直接用本机出口与咪咕账号 token 取流。
+func miguEnabled() bool {
+	for _, p := range builtinPlaylists {
+		if p.URL == "migu://" {
+			return true
+		}
+	}
+	return false
 }
 
 // handleMigu /migu?ch=<pID> 取流后经现有代理转发（分片重写为 /stream 令牌）；无 ch 输出频道表

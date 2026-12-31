@@ -852,15 +852,21 @@ func isBlockedIP(ip net.IP) bool {
 }
 
 // 连接建立前校验目标 IP（DNS 解析后、TCP 连接前调用，可防 DNS rebinding）
-// 永远拦截段：回环/未指定/链路本地（含云元数据 169.254.169.254）/组播/CGNAT，
-// 白名单与可信源都不能放行。
+// 永远拦截段：回环/未指定/链路本地（含云元数据 169.254.169.254）/组播/CGNAT/0.0.0.0/8，
+// 白名单与可信源都不能放行。0/8 在 Linux 上视为本机（0.0.0.1 落到 localhost），
+// 只拦 0.0.0.0 本身会被 0.0.0.1 绕过回环拦截，故整段永不放行。
 func isAlwaysBlockedIP(ip net.IP) bool {
 	if ip.IsLoopback() || ip.IsUnspecified() || ip.IsLinkLocalUnicast() ||
 		ip.IsLinkLocalMulticast() || ip.IsMulticast() {
 		return true
 	}
-	if ip4 := ip.To4(); ip4 != nil && ip4[0] == 100 && ip4[1] >= 64 && ip4[1] <= 127 {
-		return true // CGNAT 100.64.0.0/10
+	if ip4 := ip.To4(); ip4 != nil {
+		if ip4[0] == 0 {
+			return true // 0.0.0.0/8（本网络段，Linux 视为本机）
+		}
+		if ip4[0] == 100 && ip4[1] >= 64 && ip4[1] <= 127 {
+			return true // CGNAT 100.64.0.0/10
+		}
 	}
 	return false
 }
