@@ -34,8 +34,8 @@ const (
 
 // 账号/画质配置（参考 akiralereal/iptv 的 muserId/mtoken/mrateType/menableH265）：
 var (
-	miguUserID     = strings.TrimSpace(os.Getenv("MIGU_USER_ID"))
-	miguToken      = strings.TrimSpace(os.Getenv("MIGU_TOKEN"))
+	miguUserID     = envOptional("MIGU_USER_ID")
+	miguToken      = envOptional("MIGU_TOKEN")
 	miguRateType   = miguEnvRateType()                  // 默认 3=高清720p；2=标清，4=蓝光/7=原画/9=4K 需 VIP
 	miguEnableH265 = envBool("MIGU_ENABLE_H265", false) // 默认关，浏览器兼容
 )

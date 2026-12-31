@@ -12,17 +12,21 @@ RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w -X main.version=${VERSION}
 FROM scratch
 COPY --from=builder /iptv-live /iptv-live
 
-# 内置播放列表（JSON数组，默认咪咕源，运行时通过 -e PLAYLISTS='[...]' 覆盖）
+# 环境变量（群晖创建容器时全部可见可改，值即代码默认值）
+ENV PORT="19890"
 ENV PLAYLISTS='[{"name":"咪咕","url":"migu://"}]'
-# 上游 User-Agent：默认 AptvPlayer/1.5.13（APTV 真实 UA），可覆盖；留空则用默认
-ENV UPSTREAM_UA=""
-# 日志级别：debug/info/warn/error/off，默认 info（避免逐请求日志堆积）
-ENV LOG_LEVEL=""
-# 资源加载密码（可选）：仅对自定义源/本地上传生效，内置(预置)源无需密码；留空则不校验
-ENV LOAD_PASSWORD=""
-
-# 持久化订阅源目录：/data/playlists 下的 .m3u/.m3u8 自动加载为内置源
 ENV PLAYLIST_DIR="/data/playlists"
+ENV LOG_LEVEL="info"
+ENV LOAD_PASSWORD="-"
+ENV UPSTREAM_UA="AptvPlayer/1.5.13"
+ENV UPSTREAM_TLS_SKIP_VERIFY="true"
+ENV ALLOW_PRIVATE_TARGETS="-"
+ENV ALLOW_PRIVATE_NETWORK="false"
+ENV MIGU_USER_ID="-"
+ENV MIGU_TOKEN="-"
+ENV MIGU_RATE_TYPE="3"
+ENV MIGU_ENABLE_H265="false"
+ENV MIGU_REFRESH_TOKEN="true"
 VOLUME ["/data"]
 
 # 暴露端口（支持 PORT 环境变量覆盖，默认 19890）

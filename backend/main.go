@@ -20,6 +20,15 @@ const (
 // 版本号：构建时经 ldflags 注入（-X main.version=vX.Y），本地构建为 dev
 var version = "dev"
 
+// envOptional 可选环境变量：空或占位符 "-" 视为未设置（群晖创建容器不允许空值时填 -）
+func envOptional(name string) string {
+	v := strings.TrimSpace(os.Getenv(name))
+	if v == "-" {
+		return ""
+	}
+	return v
+}
+
 // 播放列表项（/config 接口返回结构）
 type playlistItem struct {
 	Name string `json:"name"`
