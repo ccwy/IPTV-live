@@ -37,7 +37,7 @@ func isM3U8ContentType(contentType string) bool {
 }
 
 // 视频分片和密钥的 URL 后缀白名单（Path 不含 query，后缀匹配可靠）
-var streamSegmentExts = []string{".ts", ".m4s", ".cmfv", ".mp4", ".key", ".aac", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".flv"}
+var streamSegmentExts = []string{".ts", ".m4s", ".cmfv", ".mp4", ".key", ".aac", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".flv", ".mpd", ".m4a", ".mp3", ".webm", ".mov"}
 
 // isMediaContentType 媒体内容类型白名单：只有这些类型才会被原样透传给浏览器，其余一律降级为
 // application/octet-stream。采用白名单（而非黑名单）——不在名单内的一律视为不安全，从根本上
@@ -147,8 +147,11 @@ func rewriteM3U8(content, baseUrl string, trusted string) string {
 		absolute := resolveUrl(trimmed, baseUrl)
 		if absolute != "" {
 			rewritten[i] = "/stream?s=" + encryptStreamURL(absolute, baseUrl, trusted)
-			if strings.Contains(strings.ToLower(absolute), ".flv") {
-				rewritten[i] += "&f=flv" // 前端据此走 mpegts.js（令牌本身不带后缀）
+			for _, f := range []string{"flv", "mpd", "mp4", "webm", "ts"} {
+				if strings.Contains(strings.ToLower(absolute), "."+f) {
+					rewritten[i] += "&f=" + f // 前端据此选播放器（令牌本身不带后缀）
+					break
+				}
 			}
 		} else {
 			rewritten[i] = line

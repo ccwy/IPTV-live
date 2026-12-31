@@ -130,6 +130,10 @@ func routeHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if strings.HasPrefix(pathname, "/dash/") {
+		handleDash(w, r)
+		return
+	}
 	switch pathname {
 	case "/stream":
 		// 加密流代理：通过 AES 加密参数 s 传递目标 URL，真实地址不暴露给客户端

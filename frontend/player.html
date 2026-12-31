@@ -9,6 +9,7 @@
 <!-- hls.js：本地加载，项目不使用任何外部链接 -->
 <script src="/js/hls.min.js"></script>
 <script src="/js/mpegts.js"></script>
+<script src="/js/dash.all.min.js"></script>
 <link rel="stylesheet" href="/css/player.css">
 </head>
 <body data-mobile-tab="play" data-desktop-tab="channel">
@@ -641,10 +642,11 @@
   var isMobile = window.matchMedia('(max-width: 768px)').matches || window.innerWidth <= 768;
 
   /* ===== 播放 ===== */
-  var flvPlayer = null;
+  var flvPlayer = null; var dashPlayer = null;
   function destroyHls() {
     if (hls) { try { hls.destroy(); } catch(e) {} hls = null; }
     if (flvPlayer) { try { flvPlayer.destroy(); } catch(e) {} flvPlayer = null; }
+    if (dashPlayer) { try { dashPlayer.destroy(); } catch(e) {} dashPlayer = null; }
   }
 
   // 隐藏线路选择下拉
@@ -728,9 +730,17 @@
       fragLoadingTimeOut: 60000,     fragLoadingMaxRetry: 10,    fragLoadingRetryDelay: 500
     };
 
-    if ((/\.flv(\?|$)/i.test(ch.url) || ch.url.indexOf('f=flv') !== -1) && window.mpegts && mpegts.isSupported()) {
+    var fmt = (ch.url.match(/f=(flv|mpd|mp4|webm|ts)/) || [])[1] || ((ch.url.match(/\.(flv|mpd|mp4|webm|ts)(\?|$)/i) || [])[1] || '').toLowerCase();
+    if (fmt === 'mpd' && window.dashjs) {
+      dashPlayer = dashjs.MediaPlayer().create();
+      dashPlayer.initialize(video, streamUrl, true);
+      setStatus('正在播放: ' + ch.name + lineSuffix, 'status-playing');
+    } else if (fmt === 'mp4' || fmt === 'webm') {
+      video.src = streamUrl; video.play().catch(function() {});
+      setStatus('正在播放: ' + ch.name + lineSuffix, 'status-playing');
+    } else if ((fmt === 'flv' || fmt === 'ts') && window.mpegts && mpegts.isSupported()) {
       // FLV 直播流（如凤凰三台）用 mpegts.js，hls.js 播不了
-      flvPlayer = mpegts.createPlayer({ type: 'flv', isLive: true, url: streamUrl }, { enableWorker: false, lazyLoad: false, autoCleanupSourceBuffer: true, autoCleanupMaxBackwardDuration: 20, autoCleanupMinBackwardDuration: 10 });
+      flvPlayer = mpegts.createPlayer({ type: fmt === 'ts' ? 'mpegts' : 'flv', isLive: true, url: streamUrl }, { enableWorker: false, lazyLoad: false, autoCleanupSourceBuffer: true, autoCleanupMaxBackwardDuration: 20, autoCleanupMinBackwardDuration: 10 });
       flvPlayer.attachMediaElement(video);
       flvPlayer.load();
       video.play().catch(function() {});

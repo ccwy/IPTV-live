@@ -818,7 +818,9 @@ func fetchUpstreamClient(rec *responseRecorder, r *http.Request, targetUrlStr st
 	// 判断是否需要重写 m3u8 内容（Content-Type 或 URL 后缀）
 	contentType := resp.Header.Get("Content-Type")
 	urlPath := strings.ToLower(target.Path)
-	if isM3U8ContentType(contentType) || strings.HasSuffix(urlPath, ".m3u8") || strings.HasSuffix(urlPath, ".m3u") {
+	if strings.HasSuffix(urlPath, ".mpd") || strings.Contains(contentType, "dash+xml") {
+		handleMPDResponse(rec, resp, targetUrlStr)
+	} else if isM3U8ContentType(contentType) || strings.HasSuffix(urlPath, ".m3u8") || strings.HasSuffix(urlPath, ".m3u") {
 		handleM3U8Response(rec, resp, targetUrlStr, contentType, trustedHost(r.Context())) // 内部负责关闭 body
 	} else if isAllowedStreamContent(contentType, urlPath) {
 		streamResponse(rec, resp) // 视频分片/密钥，流式转发
