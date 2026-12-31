@@ -767,8 +767,9 @@
         // 所有线路均尝试过，再按错误类型做最后恢复
         if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
           setStatus('源不可用: ' + data.details, 'status-error');
-          showPlayerError('源不可用', '无法获取播放列表或分片，源站可能已失效、被限流或网络不通（' + data.details + '）');
-          hls.startLoad();
+          showPlayerError('源不可用', '无法获取播放列表或分片，源站可能已失效、被限流、版权拦截或网络不通（' + data.details + '）');
+          ch._netRecovered = (ch._netRecovered || 0) + 1;
+          if (ch._netRecovered > 2) { destroyHls(); } else { hls.startLoad(); } // 限次恢复，避免版权拦截/失效源循环请求
         } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
           setStatus('媒体错误: ' + data.details, 'status-error');
           showPlayerError('当前浏览器无法解码', '该源的音视频编码可能不受此浏览器支持，如 PC 浏览器不支持 H.265、iOS 不支持 MP2 音频（' + data.details + '）');
@@ -937,7 +938,12 @@
   function hideLoading() { if (loadingOverlay) loadingOverlay.classList.remove('show'); }
   function markFrameReady() { video.classList.add('frame-ready'); }
   video.addEventListener('playing', hideLoading);
-  video.addEventListener('waiting', function() { if (currentChannel) showLoading(currentChannel.name, true); }); // 错误提示显示中不被缓冲层覆盖
+  var waitingTimer = null;
+  video.addEventListener('waiting', function() { // 防抖：短暂 waiting 不盖画面，持续 1 秒才显示缓冲层
+    if (!currentChannel || waitingTimer) return;
+    waitingTimer = setTimeout(function() { waitingTimer = null; if (currentChannel && video.readyState < 3) showLoading(currentChannel.name, true); }, 1000);
+  });
+  video.addEventListener('playing', function() { if (waitingTimer) { clearTimeout(waitingTimer); waitingTimer = null; } });
   video.addEventListener('loadeddata', markFrameReady);
   video.addEventListener('canplay', markFrameReady);
   video.addEventListener('playing', markFrameReady);
