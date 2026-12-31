@@ -147,6 +147,33 @@ func sessionValid(tok string) bool {
 	return true
 }
 
+func revokeSession(tok string) {
+	if tok == "" {
+		return
+	}
+	sessionMu.Lock()
+	delete(sessions, tok)
+	sessionMu.Unlock()
+}
+
+// handleLogout 会话级令牌注销：页面关闭时前端 sendBeacon 调用，令牌立即失效。
+func handleLogout(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	var body struct {
+		Token string `json:"token"`
+	}
+	_ = json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&body)
+	tok := body.Token
+	if tok == "" {
+		tok = r.Header.Get("X-Access-Token")
+	}
+	revokeSession(tok)
+	sendJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
 func addSession() string {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {

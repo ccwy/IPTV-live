@@ -123,6 +123,8 @@ func routeHandler(w http.ResponseWriter, r *http.Request) {
 	case "/stream":
 		// 加密流代理：通过 AES 加密参数 s 传递目标 URL，真实地址不暴露给客户端
 		handleStream(w, r)
+	case "/logout":
+		handleLogout(w, r)
 	case "/login":
 		// 用资源加载密码换取短期会话令牌（仅此处接收密码，且不回显、不写日志）
 		handleLogin(w, r)
