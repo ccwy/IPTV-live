@@ -730,8 +730,9 @@
       fragLoadingTimeOut: 60000,     fragLoadingMaxRetry: 10,    fragLoadingRetryDelay: 500
     };
 
-    var fmt = (ch.url.match(/f=(flv|mpd|mp4|webm|ts)/) || [])[1] || ((ch.url.match(/\.(flv|mpd|mp4|webm|ts)(\?|$)/i) || [])[1] || '').toLowerCase();
-    var fmtName = {flv:'FLV', mpd:'DASH', mp4:'MP4', webm:'WebM', ts:'TS流'}[fmt] || 'HLS';
+    var fmt = (ch.url.match(/f=(flv|mpd|mp4|webm|ts|mov|mp3|aac)/) || [])[1] || ((ch.url.match(/\.(flv|mpd|mp4|webm|ts|mov|mp3|aac)(\?|$)/i) || [])[1] || '').toLowerCase();
+    if (!fmt && (/\/rtp\//i.test(ch.url) || /\/udp\//i.test(ch.url))) fmt = 'ts';
+    var fmtName = {flv:'FLV', mpd:'DASH', mp4:'MP4', webm:'WebM', ts:'TS流', mov:'MOV', mp3:'MP3', aac:'AAC'}[fmt] || 'HLS';
     specsDetail.textContent = fmtName;
     if ((fmt === 'mpd' || fmt === 'flv' || fmt === 'ts') && !(window.MediaSource)) {
       showPlayerError('当前浏览器不支持 ' + fmtName, 'iOS Safari 不支持该格式，请换用 HLS 源');
@@ -740,7 +741,7 @@
       dashPlayer = dashjs.MediaPlayer().create();
       dashPlayer.initialize(video, streamUrl, true);
       setStatus('正在播放: ' + ch.name + lineSuffix, 'status-playing');
-    } else if (fmt === 'mp4' || fmt === 'webm') {
+    } else if (fmt === 'mp4' || fmt === 'webm' || fmt === 'mov' || fmt === 'mp3' || fmt === 'aac') {
       video.src = streamUrl; video.play().catch(function() {});
       setStatus('正在播放: ' + ch.name + lineSuffix, 'status-playing');
     } else if ((fmt === 'flv' || fmt === 'ts') && window.mpegts && mpegts.isSupported()) {

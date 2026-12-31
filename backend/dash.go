@@ -52,6 +52,7 @@ func handleDash(w http.ResponseWriter, r *http.Request) {
 	if r.URL.RawQuery != "" {
 		target += "?" + r.URL.RawQuery
 	}
+	r = r.WithContext(withTrustedSource(r.Context(), urlHost(dir)))
 	rec := &responseRecorder{ResponseWriter: w}
 	proxyByTargetUrl(rec, r, target)
 }
