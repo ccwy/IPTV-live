@@ -195,7 +195,7 @@ body {
   #mobile-topbar .tabs { display: none; }
   /* 左：播放器卡 */
   #main {
-    grid-column: 1; grid-row: 2; margin: 16px 0 0 16px; min-height: 0; align-self: start;
+    grid-column: 1; grid-row: 2; margin: 16px auto 0; min-height: 0; align-self: start; width: min(calc(100% - 16px), calc((100vh - 235px) * 16 / 9));
     background: #1d2947; border: 1px solid rgba(26,74,122,.55);
     border-radius: 16px; box-shadow: 0 4px 16px rgba(0,0,0,.35); overflow: hidden;
   }
