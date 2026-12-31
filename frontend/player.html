@@ -70,6 +70,7 @@
         <button type="button" id="idle-search">搜索频道</button>
       </div>
     </div>
+    <div id="player-error"><div class="err-title" id="player-error-title"></div><div class="err-sub" id="player-error-sub"></div></div>
     <div id="loading-overlay"><div class="spinner"></div><div class="loading-name" id="loading-name"></div><div class="loading-sub">缓冲中</div></div>
     <div id="channel-name-overlay"></div>
     <div id="player-controls">
@@ -765,13 +766,16 @@
         if (tryNextLine(ch, data.details)) return;
         // 所有线路均尝试过，再按错误类型做最后恢复
         if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-          setStatus('网络错误，尝试恢复: ' + data.details, 'status-error');
+          setStatus('源不可用: ' + data.details, 'status-error');
+          showPlayerError('源不可用', '无法获取播放列表或分片，源站可能已失效、被限流或网络不通（' + data.details + '）');
           hls.startLoad();
         } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-          setStatus('媒体错误，尝试恢复: ' + data.details, 'status-error');
+          setStatus('媒体错误: ' + data.details, 'status-error');
+          showPlayerError('当前浏览器无法解码', '该源的音视频编码可能不受此浏览器支持，如 PC 浏览器不支持 H.265、iOS 不支持 MP2 音频（' + data.details + '）');
           hls.recoverMediaError();
         } else {
           setStatus('播放失败: ' + data.details, 'status-error');
+          showPlayerError('播放失败', data.details);
           destroyHls();
         }
       });
@@ -781,7 +785,7 @@
       video.play().catch(function() {});
       setStatus('正在播放: ' + ch.name + lineSuffix, 'status-ok');
     } else {
-      setStatus(window.Hls ? '当前浏览器不支持 HLS 播放' : '视频解码库加载失败，请检查 js/hls.min.js 文件', 'status-error');
+      setStatus('当前浏览器不支持 HLS 播放', 'status-error'); showPlayerError('当前浏览器不支持 HLS 播放', '请换用支持 HLS 的浏览器，或检查解码库是否加载');
     }
     // 更新高亮（仅切换 active 类，不重建列表，避免大量频道时卡顿）
     var items = channelList.querySelectorAll('.channel-item');
@@ -917,8 +921,15 @@
   video.addEventListener('play', function() { btnPlay.textContent = '⏸'; scheduleHide(); });
   // 首帧就绪才显示画面：此前 video 隐藏，出现时已按容器尺寸 object-fit 适配，不闪未适配尺寸
   var loadingOverlay = document.getElementById('loading-overlay');
+  var playerError = document.getElementById('player-error');
+  function showPlayerError(title, sub) {
+    document.getElementById('player-error-title').textContent = title;
+    document.getElementById('player-error-sub').textContent = sub || '';
+    playerError.classList.add('show'); hideLoading();
+  }
+  function hidePlayerError() { playerError.classList.remove('show'); }
   var loadingName = document.getElementById('loading-name');
-  function showLoading(name) { if (loadingName) loadingName.textContent = name || ''; if (loadingOverlay) loadingOverlay.classList.add('show'); }
+  function showLoading(name) { hidePlayerError(); if (loadingName) loadingName.textContent = name || ''; if (loadingOverlay) loadingOverlay.classList.add('show'); }
   function hideLoading() { if (loadingOverlay) loadingOverlay.classList.remove('show'); }
   function markFrameReady() { video.classList.add('frame-ready'); }
   video.addEventListener('playing', hideLoading);
@@ -1389,8 +1400,17 @@
     if (probed.audioBitrate) parts.push(probed.audioBitrate + ' kbps');
     if (variant && variant.bandwidth) parts.push((variant.bandwidth / 1000000).toFixed(1) + ' Mbps');
     specsDetail.textContent = parts.length ? parts.join(' · ') : '暂无信息'; // 状态/规格都在折叠详情内，标题行不变不闪
+    // 编码不支持明确提示（不静默黑屏/无声）
+    var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    if (/MP2/.test(ac) && isIOS) showPlayerError('iOS 不支持 MP2 音频', '该源音频为 MP2，iOS 浏览器无法解码，会无声或无法播放；请换 AAC 音频的源');
+    else if (/H\.265/.test(vc) && window.MediaSource && !MediaSource.isTypeSupported('video/mp4; codecs="hvc1.1.6.L93.B0"') && !video.canPlayType('application/vnd.apple.mpegurl'))
+      showPlayerError('当前浏览器不支持 H.265', '该源视频为 H.265/HEVC，此浏览器无法解码；请换 H.264 源或用 Safari 播放');
   }
   video.addEventListener('loadedmetadata', updateSpecs);
+  video.addEventListener('error', function() {
+    if (!mobilePlaying) return;
+    showPlayerError('源不可用或编码不支持', '浏览器无法播放该源：可能是源站失效，或编码不受支持（如 iOS 不支持 MP2 音频、PC 浏览器不支持 H.265）');
+  });
   video.addEventListener('resize', updateSpecs);
   // 订阅 chips（播放页搜索上方）+ 订阅卡片（订阅页添加区下方），数据复用 serverPlaylists/customPlaylists
   function subSummary(key, builtin, url) {

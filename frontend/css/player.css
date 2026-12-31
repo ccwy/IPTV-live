@@ -131,6 +131,10 @@ body {
 @keyframes iptv-spin { to { transform: rotate(360deg); } }
 #loading-overlay .loading-name { font-size: 17px; font-weight: 600; color: #fff; max-width: 86%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #loading-overlay .loading-sub { font-size: 12px; color: #a0a0c0; letter-spacing: 2px; }
+#player-error { position: absolute; inset: 0; z-index: 14; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px; text-align: center; background: rgba(10,10,26,.72); }
+#player-error.show { display: flex; }
+#player-error .err-title { font-size: 17px; font-weight: 600; color: #fff; }
+#player-error .err-sub { font-size: 13px; color: #c0c0d8; max-width: 86%; line-height: 1.6; }
 #channel-name-overlay {
   position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
   background: rgba(0,0,0,.65); color: #fff; padding: 6px 18px; border-radius: 20px;
@@ -151,7 +155,7 @@ body {
 #player-controls {
   position: absolute; bottom: 0; left: 0; right: 0;
   display: flex; align-items: center; gap: 8px; padding: 8px 12px;
-  background: rgba(0,0,0,.6); backdrop-filter: blur(4px);
+  background: linear-gradient(to bottom, rgba(0,0,0,.04), rgba(0,0,0,.22)); backdrop-filter: blur(3px);
   z-index: 15; transition: opacity .3s;
 }
 #player-controls.hidden-controls { opacity: 0; pointer-events: none; }
@@ -376,7 +380,7 @@ body {
   /* 播放器控制条：半透明细栏（参考江苏移动），按钮可点高度约32px */
   #player-controls {
     padding: 3px 10px; gap: 2px;
-    background: linear-gradient(to bottom, rgba(0,0,0,.12), rgba(0,0,0,.35));
+    background: linear-gradient(to bottom, rgba(0,0,0,.03), rgba(0,0,0,.18));
     backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   }
   #player-controls button { padding: 9px 10px; font-size: 14px; }
