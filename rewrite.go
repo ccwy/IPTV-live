@@ -101,16 +101,22 @@ const maxRewriteLines = 50000
 // 可信令牌前缀：内置源重写出的分片令牌在加密前加此前缀，解密时识别为可信源
 const trustedTokenPrefix = "trusted\n"
 
-// encryptStreamURL 按播放链接逐条判断可信：链接与源（baseUrl）同主机才带可信前缀；
-// baseUrl 为空表示自有文件（持久化目录），整表可信。异主机内网链接不带前缀，连接时拦截。
-func encryptStreamURL(absolute, baseUrl string, trusted bool) string {
-	if trusted && (baseUrl == "" || strings.EqualFold(urlHost(absolute), urlHost(baseUrl))) {
+// 整链可信令牌前缀：源本身在内网（或自有文件），分片/台标可跨内网主机
+const trustedAllTokenPrefix = "trusted-all\n"
+
+// encryptStreamURL 按可信范围签发令牌：scope="*"整链可信（内网源/自有文件，分片跨主机放行）；
+// scope=主机名时仅同主机链接带可信前缀（公网第三方源逐链接判断，异主机内网连接时拦截）。
+func encryptStreamURL(absolute, baseUrl string, scope string) string {
+	switch {
+	case scope == "*":
+		absolute = trustedAllTokenPrefix + absolute
+	case scope != "" && strings.EqualFold(urlHost(absolute), urlHost(baseUrl)):
 		absolute = trustedTokenPrefix + absolute
 	}
 	return encryptURL(absolute)
 }
 
-func rewriteM3U8(content, baseUrl string, trusted bool) string {
+func rewriteM3U8(content, baseUrl string, trusted string) string {
 	if content == "" {
 		return content
 	}
@@ -155,7 +161,7 @@ func rewriteM3U8(content, baseUrl string, trusted bool) string {
 }
 
 // 重写标签属性中的 URI="..."（如 EXT-X-KEY、EXT-X-MAP、EXT-X-MEDIA、EXT-X-STREAM-INF）
-func rewriteAttributes(line, baseUrl string, trusted bool) string {
+func rewriteAttributes(line, baseUrl string, trusted string) string {
 	return uriAttrRe.ReplaceAllStringFunc(line, func(match string) string {
 		// 正则保证格式为 URI="..."，直接截取内部 URI
 		uri := match[len(`URI="`) : len(match)-len(`"`)]

@@ -91,7 +91,8 @@ func privateTargetAllowed(ip net.IP, port string) bool {
 
 // 可信源标记：按播放链接逐条判断——链接与配置源同主机才可信（允许内网目标，
 // 仍拦截回环/链路本地/元数据段）；异主机内网链接不继承可信，防第三方源混入内网地址。
-// ctx 值存可信主机名（host:port 形式与 URL Host 一致）；空串表示不可信。
+// ctx 值存可信范围："*"=整链可信（源本身在内网，分片可跨内网主机）；
+// 主机名=仅同主机可信（公网第三方源逐链接判断）；空串=不可信。
 type trustedSourceKey struct{}
 
 func withTrustedSource(ctx context.Context, host string) context.Context {
@@ -112,6 +113,41 @@ func urlHost(raw string) string {
 		return u.Host
 	}
 	return ""
+}
+
+// isIntranetHost 判断配置源主机是否在内网：私有 IP、无点容器名、.local/.lan 等内网后缀。
+// 内网源整链可信（分片跨内网主机是必然形态）；公网源只同主机可信。
+func isIntranetHost(host string) bool {
+	h := host
+	if hp, _, err := net.SplitHostPort(host); err == nil {
+		h = hp
+	}
+	h = strings.Trim(h, "[]")
+	if ip := net.ParseIP(h); ip != nil {
+		return isBlockedIP(ip)
+	}
+	lh := strings.ToLower(h)
+	if !strings.Contains(lh, ".") {
+		return true // 容器名/单标签主机名只可能在内网解析
+	}
+	for _, suf := range []string{".local", ".lan", ".home", ".internal", ".intranet"} {
+		if strings.HasSuffix(lh, suf) {
+			return true
+		}
+	}
+	return false
+}
+
+// trustedScopeForSource 按配置源地址决定可信范围
+func trustedScopeForSource(rawURL string) string {
+	host := urlHost(rawURL)
+	if host == "" {
+		return ""
+	}
+	if isIntranetHost(host) {
+		return "*"
+	}
+	return host
 }
 
 // 上游 TLS 证书校验开关：默认跳过校验（部分小众直播源使用自签名证书）；
@@ -493,7 +529,7 @@ func handleRewrite(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 本地文件无来源 URL，base 传空；清单内一般为绝对 URL，可正常重写为 /stream 令牌
-	rewritten := rewriteM3U8(text, "", false)
+	rewritten := rewriteM3U8(text, "", "")
 
 	setCorsHeaders(rec)
 	rec.Header().Set("Content-Type", "application/vnd.apple.mpegurl; charset=utf-8")
@@ -564,7 +600,7 @@ func handleBuiltinPlaylist(w http.ResponseWriter, r *http.Request) {
 	// 未命中：经捕获器执行真实代理；成功(200)则缓存最终响应体
 	cw := newCaptureWriter()
 	innerRec := &responseRecorder{ResponseWriter: cw}
-	proxyByTargetUrl(innerRec, r.WithContext(withTrustedSource(r.Context(), urlHost(all[id].URL))), all[id].URL)
+	proxyByTargetUrl(innerRec, r.WithContext(withTrustedSource(r.Context(), trustedScopeForSource(all[id].URL))), all[id].URL)
 
 	status := cw.status
 	if status == 0 {
@@ -629,9 +665,12 @@ func handleStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if strings.HasPrefix(targetUrlStr, trustedTokenPrefix) {
+	if strings.HasPrefix(targetUrlStr, trustedAllTokenPrefix) {
+		targetUrlStr = strings.TrimPrefix(targetUrlStr, trustedAllTokenPrefix)
+		r = r.WithContext(withTrustedSource(r.Context(), "*")) // 内网源整链可信
+	} else if strings.HasPrefix(targetUrlStr, trustedTokenPrefix) {
 		targetUrlStr = strings.TrimPrefix(targetUrlStr, trustedTokenPrefix)
-		// 令牌签发时已校验与源同主机；可信主机锁定为该链接自身主机，重定向异主机即失去可信
+		// 令牌签发时已校验与源同主机；可信锁定为该链接自身主机，重定向异主机即失去可信
 		r = r.WithContext(withTrustedSource(r.Context(), urlHost(targetUrlStr)))
 	}
 	logDebugf("[STREAM] 解密成功，代理请求 url=%s client=%s", targetUrlStr, r.RemoteAddr)
@@ -689,7 +728,7 @@ func fetchUpstreamClient(rec *responseRecorder, r *http.Request, targetUrlStr st
 
 	target, err := url.Parse(targetUrlStr)
 	if err == nil {
-		if th := trustedHost(r.Context()); th != "" && !strings.EqualFold(target.Host, th) {
+		if th := trustedHost(r.Context()); th != "" && th != "*" && !strings.EqualFold(target.Host, th) {
 			// 重定向到异主机：失去可信，内网目标按普通源拦截（公网不受影响）
 			r = r.WithContext(withTrustedSource(r.Context(), ""))
 		}
@@ -780,7 +819,7 @@ func fetchUpstreamClient(rec *responseRecorder, r *http.Request, targetUrlStr st
 	contentType := resp.Header.Get("Content-Type")
 	urlPath := strings.ToLower(target.Path)
 	if isM3U8ContentType(contentType) || strings.HasSuffix(urlPath, ".m3u8") || strings.HasSuffix(urlPath, ".m3u") {
-		handleM3U8Response(rec, resp, targetUrlStr, contentType, isTrustedSource(r.Context())) // 内部负责关闭 body
+		handleM3U8Response(rec, resp, targetUrlStr, contentType, trustedHost(r.Context())) // 内部负责关闭 body
 	} else if isAllowedStreamContent(contentType, urlPath) {
 		streamResponse(rec, resp) // 视频分片/密钥，流式转发
 	} else {
@@ -946,7 +985,7 @@ func dialControl(ctx context.Context, network, address string, c syscall.RawConn
 }
 
 // 缓冲并重写 m3u8 响应
-func handleM3U8Response(rec *responseRecorder, resp *http.Response, baseUrl, contentType string, trusted bool) {
+func handleM3U8Response(rec *responseRecorder, resp *http.Response, baseUrl, contentType string, trusted string) {
 	defer resp.Body.Close()
 
 	rawBuf, err := io.ReadAll(io.LimitReader(resp.Body, maxM3U8Bytes+1))
@@ -1107,8 +1146,12 @@ func rewritePlaylistLogos(body []byte, playlistURL string) []byte {
 		if abs.Scheme != "http" && abs.Scheme != "https" {
 			return m
 		}
-		if playlistURL != "" && !strings.EqualFold(abs.Host, base.Host) {
-			// 异主机台标不继承可信：公网台标正常代理，内网台标按普通源拦截
+		if playlistURL == "" || isIntranetHost(base.Host) {
+			// 自有文件/内网源：台标可跨内网主机，整链可信
+			return []byte(`tvg-logo="/stream?s=` + encryptURL(trustedAllTokenPrefix+abs.String()) + `"`)
+		}
+		if !strings.EqualFold(abs.Host, base.Host) {
+			// 公网源异主机台标不继承可信：公网台标正常代理，内网台标按普通源拦截
 			return []byte(`tvg-logo="/stream?s=` + encryptURL(abs.String()) + `"`)
 		}
 		return []byte(`tvg-logo="/stream?s=` + encryptURL(trustedTokenPrefix+abs.String()) + `"`)

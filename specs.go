@@ -49,7 +49,10 @@ func handleSpecs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	if strings.HasPrefix(targetURL, trustedTokenPrefix) {
+	if strings.HasPrefix(targetURL, trustedAllTokenPrefix) {
+		targetURL = strings.TrimPrefix(targetURL, trustedAllTokenPrefix)
+		ctx = withTrustedSource(ctx, "*")
+	} else if strings.HasPrefix(targetURL, trustedTokenPrefix) {
 		targetURL = strings.TrimPrefix(targetURL, trustedTokenPrefix)
 		ctx = withTrustedSource(ctx, urlHost(targetURL))
 	}
@@ -74,7 +77,7 @@ func fetchSegmentHead(ctx context.Context, targetURL string) ([]byte, error) {
 	for depth := 0; depth <= 3; depth++ {
 		target, err := url.Parse(current)
 		if err == nil {
-			if th := trustedHost(ctx); th != "" && !strings.EqualFold(target.Host, th) {
+			if th := trustedHost(ctx); th != "" && th != "*" && !strings.EqualFold(target.Host, th) {
 				ctx = withTrustedSource(ctx, "") // 重定向异主机失去可信
 			}
 		}
