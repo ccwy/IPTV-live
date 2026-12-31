@@ -31,8 +31,8 @@ services:
       # UPSTREAM_UA: "AptvPlayer/1.5.13"
       # 咪咕账号（可选，PLAYLISTS 含 migu:// 时用）：网页端登录咪咕后获取 userId/token。
       # 配了按登录态取流（720p 更稳，蓝光及以上需 VIP）；不配匿名取流。
-      # MIGU_USER_ID: ""
-      # MIGU_TOKEN: ""
+      # MIGU_USER_ID: "-"
+      # MIGU_TOKEN: "-"
       # 咪咕画质：3=高清720p（默认，失败自动降标清）2=标清 4=蓝光 7=原画 9=4K（4 以上需 VIP）
       # MIGU_RATE_TYPE: "3"
       # 咪咕 H265：默认 false（浏览器兼容）；true 可能无画面

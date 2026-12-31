@@ -155,18 +155,24 @@ docker run -d -p 19890:19890 --env-file playlist.env iptvlive:latest
 
 ## 环境变量
 
-所有可用环境变量（留空/未设置时使用默认值）：
+所有可用环境变量（留空/未设置时使用默认值；可选空值项在群晖等不允许空值的界面填 `-`，等同未设置）：
 
 | 变量 | 说明 | 默认值 | 示例 |
 |---|---|---|---|
 | `PLAYLISTS` | 内置播放列表（JSON 数组，每项含 `name`/`url`） | `[{"name":"咪咕","url":"migu://"}]`（Docker/SPK） | `-e PLAYLISTS='[{"name":"CCTV","url":"https://example.com/cctv.m3u"}]'` |
 | `PORT` | 容器内监听端口（需与端口映射右侧一致） | `19890` | `-e PORT=3000` |
 | `UPSTREAM_UA` | 上游请求的 User-Agent；留空则用 APTV 真实 UA | `AptvPlayer/1.5.13` | `-e UPSTREAM_UA="iPhone"` |
-| `ALLOW_PRIVATE_TARGETS` | 内网目标白名单，逗号分隔，每项 IP 或 CIDR 可带端口（如 `192.168.1.10:8080,192.168.1.0/24:554`）；回环/链路本地/元数据段永不放行 | 空 | `-e ALLOW_PRIVATE_TARGETS=192.168.1.10:8080` |
+| `ALLOW_PRIVATE_TARGETS` | 内网目标白名单，逗号分隔，每项 IP 或 CIDR 可带端口（如 `192.168.1.10:8080,192.168.1.0/24:554`）；回环/链路本地/元数据段永不放行 | 空（`-`） | `-e ALLOW_PRIVATE_TARGETS=192.168.1.10:8080` |
 | `ALLOW_PRIVATE_NETWORK` | 放行全部内网/保留地址（关闭 SSRF 防护，不推荐；回环/链路本地/元数据段仍拦截） | `false` | `-e ALLOW_PRIVATE_NETWORK=true` |
 | `UPSTREAM_TLS_SKIP_VERIFY` | 是否跳过上游 TLS 证书校验（兼容自签名源） | `true` | `-e UPSTREAM_TLS_SKIP_VERIFY=false` |
 | `LOG_LEVEL` | 后端日志级别（越大越安静）：debug/info/warn/error/off | `info` | `-e LOG_LEVEL=warn` |
-| `LOAD_PASSWORD` | 资源加载密码：仅对“网页输入的自定义源”和“本地文件上传”生效，预置(内置)源无需密码；留空不校验。用于防止代理被滥用 | 空 | `-e LOAD_PASSWORD=your-pass` |
+| `PLAYLIST_DIR` | 持久化订阅源目录，`.m3u`/`.m3u8` 自动加载为内置源 | `/data/playlists` | `-e PLAYLIST_DIR=/data/playlists` |
+| `MIGU_USER_ID` | 咪咕账号（可选，登录态取流） | 空（`-`） | `-e MIGU_USER_ID=123456` |
+| `MIGU_TOKEN` | 咪咕 Token（可选） | 空（`-`） | `-e MIGU_TOKEN=xxxx` |
+| `MIGU_RATE_TYPE` | 咪咕画质：2=标清 3=720p 4=蓝光 7=原画 9=4K（4 以上需 VIP），失败自动降档 | `3` | `-e MIGU_RATE_TYPE=2` |
+| `MIGU_ENABLE_H265` | 咪咕 H.265（桌面浏览器多不能播） | `false` | `-e MIGU_ENABLE_H265=true` |
+| `MIGU_REFRESH_TOKEN` | 咪咕 token 每 30 天自动刷新 | `true` | `-e MIGU_REFRESH_TOKEN=false` |
+| `LOAD_PASSWORD` | 资源加载密码：仅对“网页输入的自定义源”和“本地文件上传”生效，预置(内置)源无需密码；留空/`-` 不校验。用于防止代理被滥用 | 空（`-`） | `-e LOAD_PASSWORD=your-pass` |
 
 > 说明：`UPSTREAM_UA` 不设置时默认使用 APTV 播放器真实 UA `AptvPlayer/1.5.13`（部分直播源仅放行 APTV）；若某些源要求 `okhttp`/`OTT`/`iPhone` 等，用该变量覆盖即可。
 

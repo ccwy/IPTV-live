@@ -44,7 +44,7 @@ type privateTarget struct {
 	port string
 }
 
-var privateTargets = parsePrivateTargets(os.Getenv("ALLOW_PRIVATE_TARGETS"))
+var privateTargets = parsePrivateTargets(envOptional("ALLOW_PRIVATE_TARGETS"))
 
 func parsePrivateTargets(env string) []privateTarget {
 	var out []privateTarget
@@ -169,7 +169,7 @@ var upstreamUserAgent = func() string {
 // 资源加载密码仅存于服务端，绝不回传前端。设置后，加载播放列表/添加源需先 POST /login 用密码
 // 换取短期会话令牌（token），后续请求携带令牌即可；令牌非密码、可过期，泄露危害有限。
 // 为空则不校验。密码经环境变量 LOAD_PASSWORD 设置。
-var loadPassword = strings.TrimSpace(os.Getenv("LOAD_PASSWORD"))
+var loadPassword = envOptional("LOAD_PASSWORD")
 
 const sessionTTL = 24 * time.Hour
 
