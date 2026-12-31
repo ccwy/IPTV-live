@@ -772,7 +772,7 @@
         } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
           setStatus('媒体错误: ' + data.details, 'status-error');
           showPlayerError('当前浏览器无法解码', '该源的音视频编码可能不受此浏览器支持，如 PC 浏览器不支持 H.265、iOS 不支持 MP2 音频（' + data.details + '）');
-          hls.recoverMediaError();
+          if (ch._mediaRecovered) { destroyHls(); } else { ch._mediaRecovered = true; hls.recoverMediaError(); }
         } else {
           setStatus('播放失败: ' + data.details, 'status-error');
           showPlayerError('播放失败', data.details);
@@ -928,12 +928,16 @@
     playerError.classList.add('show'); hideLoading();
   }
   function hidePlayerError() { playerError.classList.remove('show'); }
+  function stopUnsupported() { // 编码不支持：停拉流，避免循环请求分片
+    destroyHls();
+    try { video.pause(); } catch(e) {}
+  }
   var loadingName = document.getElementById('loading-name');
-  function showLoading(name) { hidePlayerError(); if (loadingName) loadingName.textContent = name || ''; if (loadingOverlay) loadingOverlay.classList.add('show'); }
+  function showLoading(name, keepError) { if (keepError && playerError.classList.contains('show')) return; hidePlayerError(); if (loadingName) loadingName.textContent = name || ''; if (loadingOverlay) loadingOverlay.classList.add('show'); }
   function hideLoading() { if (loadingOverlay) loadingOverlay.classList.remove('show'); }
   function markFrameReady() { video.classList.add('frame-ready'); }
   video.addEventListener('playing', hideLoading);
-  video.addEventListener('waiting', function() { if (currentChannel) showLoading(currentChannel.name); });
+  video.addEventListener('waiting', function() { if (currentChannel) showLoading(currentChannel.name, true); }); // 错误提示显示中不被缓冲层覆盖
   video.addEventListener('loadeddata', markFrameReady);
   video.addEventListener('canplay', markFrameReady);
   video.addEventListener('playing', markFrameReady);
@@ -1402,9 +1406,10 @@
     specsDetail.textContent = parts.length ? parts.join(' · ') : '暂无信息'; // 状态/规格都在折叠详情内，标题行不变不闪
     // 编码不支持明确提示（不静默黑屏/无声）
     var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-    if (/MP2/.test(ac) && isIOS) showPlayerError('iOS 不支持 MP2 音频', '该源音频为 MP2，iOS 浏览器无法解码，会无声或无法播放；请换 AAC 音频的源');
-    else if (/H\.265/.test(vc) && window.MediaSource && !MediaSource.isTypeSupported('video/mp4; codecs="hvc1.1.6.L93.B0"') && !video.canPlayType('application/vnd.apple.mpegurl'))
-      showPlayerError('当前浏览器不支持 H.265', '该源视频为 H.265/HEVC，此浏览器无法解码；请换 H.264 源或用 Safari 播放');
+    if (/MP2/.test(ac) && isIOS) { showPlayerError('iOS 不支持 MP2 音频', '该源音频为 MP2，iOS 浏览器无法解码，会无声或无法播放；请换 AAC 音频的源'); stopUnsupported(); }
+    else if (/H\.265/.test(vc) && window.MediaSource && !MediaSource.isTypeSupported('video/mp4; codecs="hvc1.1.6.L93.B0"') && !video.canPlayType('application/vnd.apple.mpegurl')) {
+      showPlayerError('当前浏览器不支持 H.265', '该源视频为 H.265/HEVC，此浏览器无法解码；请换 H.264 源或用 Safari 播放'); stopUnsupported();
+    }
   }
   video.addEventListener('loadedmetadata', updateSpecs);
   video.addEventListener('error', function() {
