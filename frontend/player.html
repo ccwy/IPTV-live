@@ -130,7 +130,7 @@
   var specsArrow = document.getElementById('specs-arrow');
   var specsDetail = document.getElementById('specs-detail');
   var subChips = document.getElementById('mobile-sub-chips');
-  var activePlaylistKey = '';
+  var activePlaylistKey = ''; var playlistCache = {}; // 本页会话内缓存已加载源，切回不重拉
   var playingPlaylistKey = ''; var playingGroup=''; var playingName=''; // 播放身份=订阅源+分组+频道名
   var mobilePlaying = false;
   var specsVariants = [];   // 当前频道主清单 EXT-X-STREAM-INF 变体（iOS 原生路径靠它显示编码）
@@ -411,6 +411,7 @@
   function loadPlaylistById(id, name) {
     var key = 'builtin:' + id;
     if (!name) name = matchPlaylistName(key);
+    if (playlistCache[key]) { applyRewritten(playlistCache[key], name, key); return; }
     setStatus('正在加载播放列表...', 'status-loading');
     loadBtn.disabled = true;
     apiFetch('/playlist?id=' + id)
@@ -422,7 +423,8 @@
       .then(function(text) {
         var channels = parseM3U(text);
         if (channels.length === 0) throw new Error('未解析到任何频道');
-        allChannels = channels; // 切订阅源不停播：当前频道继续播，点新频道才切换
+        if (key) playlistCache[key] = rewritten;
+    allChannels = channels; // 切订阅源不停播：当前频道继续播，点新频道才切换
         currentPlaylistName = name || '';
         buildGroupSelect();
         renderChannelList();
@@ -474,6 +476,7 @@
   // 加载本地上传的播放列表(从 localStorage 中存储的 M3U 原文解析,无需网络请求)
   // 点击播放列表（已加入的订阅）：优先用缓存内容加载，不再验证密码；无缓存(旧数据)才回退到一次验证加载
   function loadCustomPlaylist(p) {
+    if (playlistCache[p.url]) { applyRewritten(playlistCache[p.url], p.name, p.url); return; }
     if (p.url.indexOf('local://') !== 0) urlInput.value = p.url;
     if (p.url.indexOf('local://') === 0) { loadPlaylistFromLocal(p.url, p.name); }
     else { urlInput.value = p.url; loadPlaylistFromUrl(p.url, p.name); }
@@ -1138,8 +1141,10 @@
   function applyRewritten(rewritten, name, key) {
     var channels = parseM3U(rewritten);
     if (channels.length === 0) { setStatus('未解析到任何频道', 'status-error'); return false; }
+    if (key) playlistCache[key] = rewritten;
     allChannels = channels; // 切订阅源不停播
     currentPlaylistName = name || '';
+    activePlaylistKey = key || ''; // 先更新源身份再渲染，否则聚焦按旧源判断丢失
     buildGroupSelect();
     renderChannelList();
     setStatus('已加载 ' + channels.length + ' 个频道', 'status-ok');
