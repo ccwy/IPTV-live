@@ -162,12 +162,7 @@
   var authToken = ''; var authRequired = false;
   try { authToken = sessionStorage.getItem('iptv-token') || ''; } catch(e) { authToken = ''; }
   var authErrorMsg = '';
-  // 会话级：页面关闭/刷新时注销后端令牌，令牌不跨会话存活
-  window.addEventListener('pagehide', function() {
-    if (!authToken) return;
-    try { navigator.sendBeacon('/logout', new Blob([JSON.stringify({ token: authToken })], { type: 'application/json' })); } catch(e) {}
-    setAuthToken('');
-  });
+  // 会话级：令牌存 sessionStorage，刷新保留、关闭标签页清除失效（不主动注销，后端到期清理）
   function setAuthToken(t) {
     authToken = t || '';
     try { if (authToken) sessionStorage.setItem('iptv-token', authToken); else sessionStorage.removeItem('iptv-token'); } catch(e) {}
