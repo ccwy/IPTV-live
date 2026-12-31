@@ -147,6 +147,9 @@ func rewriteM3U8(content, baseUrl string, trusted string) string {
 		absolute := resolveUrl(trimmed, baseUrl)
 		if absolute != "" {
 			rewritten[i] = "/stream?s=" + encryptStreamURL(absolute, baseUrl, trusted)
+			if strings.Contains(strings.ToLower(absolute), "/rtp/") || strings.Contains(strings.ToLower(absolute), "/udp/") {
+				rewritten[i] += "&f=ts" // udpxy 组播转单播是连续 TS 流
+			}
 			for _, f := range []string{"flv", "mpd", "mp4", "webm", "ts"} {
 				if strings.Contains(strings.ToLower(absolute), "."+f) {
 					rewritten[i] += "&f=" + f // 前端据此选播放器（令牌本身不带后缀）

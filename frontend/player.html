@@ -731,7 +731,12 @@
     };
 
     var fmt = (ch.url.match(/f=(flv|mpd|mp4|webm|ts)/) || [])[1] || ((ch.url.match(/\.(flv|mpd|mp4|webm|ts)(\?|$)/i) || [])[1] || '').toLowerCase();
-    if (fmt === 'mpd' && window.dashjs) {
+    var fmtName = {flv:'FLV', mpd:'DASH', mp4:'MP4', webm:'WebM', ts:'TS流'}[fmt] || 'HLS';
+    specsDetail.textContent = fmtName;
+    if ((fmt === 'mpd' || fmt === 'flv' || fmt === 'ts') && !(window.MediaSource)) {
+      showPlayerError('当前浏览器不支持 ' + fmtName, 'iOS Safari 不支持该格式，请换用 HLS 源');
+      setStatus('不支持 ' + fmtName, 'status-error');
+    } else if (fmt === 'mpd' && window.dashjs) {
       dashPlayer = dashjs.MediaPlayer().create();
       dashPlayer.initialize(video, streamUrl, true);
       setStatus('正在播放: ' + ch.name + lineSuffix, 'status-playing');
