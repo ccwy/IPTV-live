@@ -311,18 +311,30 @@ body {
     border: 1px solid #1a4a7a; background: #0f3460; color: #a0c0e0; white-space: nowrap;
   }
   #mobile-sub-chips .sub-chip.active { background: #e94560; border-color: #e94560; color: #fff; }
-  /* 订阅页：添加区在上，订阅卡片在下占主要空间 */
-  body[data-mobile-tab="subs"] .sub-section { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-  .sub-section #url-row { order: 1; } .sub-section #pw-row { order: 2; }
-  .sub-section .file-label { order: 3; } .sub-section #playlists { order: 4; }
-  body[data-mobile-tab="subs"] #playlists { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 14px; margin-bottom: 0; }
+  /* 订阅页：添加区一卡在上，我的订阅一卡在下占主要空间（卡样式同播放页） */
+  body[data-mobile-tab="subs"] .sub-section {
+    display: flex; flex-direction: column; flex: 1; min-height: 0; border-bottom: none;
+  }
+  .sub-add-card {
+    order: 1; flex: 0 0 auto; padding: 12px;
+    background: #1d2947; border: 1px solid rgba(26,74,122,.55);
+    border-radius: 16px; box-shadow: 0 4px 16px rgba(0,0,0,.35);
+  }
+  body[data-mobile-tab="subs"] #playlists {
+    order: 2; flex: 1; min-height: 0; display: flex; flex-direction: column;
+    margin: 12px 0 0; padding: 12px;
+    background: #1d2947; border: 1px solid rgba(26,74,122,.55);
+    border-radius: 16px; box-shadow: 0 4px 16px rgba(0,0,0,.35);
+  }
+  body[data-mobile-tab="subs"] #playlists:not(:has(.sub-cards-wrap)) { display: none; }
   body[data-mobile-tab="subs"] .playlists-title, body[data-mobile-tab="subs"] .playlists-list { display: none; }
   .sub-cards-title { display: block; font-size: 13px; font-weight: 600; color: #a0c0e0; margin-bottom: 10px; }
   .sub-cards { display: block; overflow-y: auto; flex: 1; min-height: 0; }
   .sub-card {
     position: relative; padding: 14px; margin-bottom: 12px; cursor: pointer;
-    background: #16213e; border: 1px solid rgba(15,52,96,.8); border-radius: 12px;
+    background: #16213e; border: 1px solid rgba(38,92,148,.75); border-radius: 12px;
   }
+  .sub-card:last-child { margin-bottom: 0; }
   .sub-card.active { border-color: #e94560; }
   .sub-card .sub-name { font-size: 15px; font-weight: 600; color: #fff; padding-right: 64px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sub-card .sub-summary { font-size: 12px; color: #7a7a9a; margin-top: 4px; }
@@ -356,15 +368,17 @@ body {
   </div>
   <div class="sidebar-section sub-section">
     <div id="playlists" class="playlists" hidden></div>
-    <div class="url-row" id="url-row">
-      <input type="text" id="url-input" placeholder="播放列表 URL">
+    <div class="sub-add-card">
+      <div class="url-row" id="url-row">
+        <input type="text" id="url-input" placeholder="播放列表 URL">
+      </div>
+      <div class="url-row" id="pw-row">
+        <input type="password" id="load-password" placeholder="资源加载密码（仅自定义源/本地上传需要；验证后不保存密码）" autocomplete="off">
+        <button class="btn" id="load-btn">加载</button>
+      </div>
+      <label class="file-label" for="file-input">📂 上传本地播放列表 (.m3u / .m3u8)</label>
+      <input type="file" id="file-input" accept=".m3u,.m3u8" hidden>
     </div>
-    <div class="url-row" id="pw-row">
-      <input type="password" id="load-password" placeholder="资源加载密码（仅自定义源/本地上传需要；验证后不保存密码）" autocomplete="off">
-      <button class="btn" id="load-btn">加载</button>
-    </div>
-    <label class="file-label" for="file-input">📂 上传本地播放列表 (.m3u / .m3u8)</label>
-    <input type="file" id="file-input" accept=".m3u,.m3u8" hidden>
   </div>
   <div id="mobile-info">
     <div class="info-head"><span class="live-badge">直播</span><span class="info-name" id="info-name">未播放</span></div>
