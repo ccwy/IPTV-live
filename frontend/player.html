@@ -418,9 +418,10 @@
       .then(function(text) {
         var channels = parseM3U(text);
         if (channels.length === 0) throw new Error('未解析到任何频道');
-        if (key) playlistCache[key] = rewritten;
-    allChannels = channels; // 切订阅源不停播：当前频道继续播，点新频道才切换
+        if (key) playlistCache[key] = text;
+        allChannels = channels; // 切订阅源不停播：当前频道继续播，点新频道才切换
         currentPlaylistName = name || '';
+        activePlaylistKey = key || '';
         buildGroupSelect();
         renderChannelList();
         setStatus('已加载 ' + channels.length + ' 个频道', 'status-ok');
