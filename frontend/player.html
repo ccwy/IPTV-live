@@ -728,7 +728,7 @@
       fragLoadingTimeOut: 60000,     fragLoadingMaxRetry: 10,    fragLoadingRetryDelay: 500
     };
 
-    if (/\.flv(\?|$)/i.test(ch.url) && window.mpegts && mpegts.isSupported()) {
+    if ((/\.flv(\?|$)/i.test(ch.url) || ch.url.indexOf('f=flv') !== -1) && window.mpegts && mpegts.isSupported()) {
       // FLV 直播流（如凤凰三台）用 mpegts.js，hls.js 播不了
       flvPlayer = mpegts.createPlayer({ type: 'flv', isLive: true, url: streamUrl }, { enableWorker: false, lazyLoad: false, autoCleanupSourceBuffer: true, autoCleanupMaxBackwardDuration: 20, autoCleanupMinBackwardDuration: 10 });
       flvPlayer.attachMediaElement(video);
