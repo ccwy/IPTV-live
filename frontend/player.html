@@ -8,6 +8,7 @@
 <link rel="icon" href="/img/favicon.ico">
 <!-- hls.js：本地加载，项目不使用任何外部链接 -->
 <script src="/js/hls.min.js"></script>
+<script src="/js/mpegts.js"></script>
 <link rel="stylesheet" href="/css/player.css">
 </head>
 <body data-mobile-tab="play" data-desktop-tab="channel">
@@ -640,8 +641,10 @@
   var isMobile = window.matchMedia('(max-width: 768px)').matches || window.innerWidth <= 768;
 
   /* ===== 播放 ===== */
+  var flvPlayer = null;
   function destroyHls() {
     if (hls) { try { hls.destroy(); } catch(e) {} hls = null; }
+    if (flvPlayer) { try { flvPlayer.destroy(); } catch(e) {} flvPlayer = null; }
   }
 
   // 隐藏线路选择下拉
@@ -725,7 +728,14 @@
       fragLoadingTimeOut: 60000,     fragLoadingMaxRetry: 10,    fragLoadingRetryDelay: 500
     };
 
-    if (window.Hls && Hls.isSupported()) {
+    if (/\.flv(\?|$)/i.test(ch.url) && window.mpegts && mpegts.isSupported()) {
+      // FLV 直播流（如凤凰三台）用 mpegts.js，hls.js 播不了
+      flvPlayer = mpegts.createPlayer({ type: 'flv', isLive: true, url: streamUrl }, { enableWorker: false, lazyLoad: false, autoCleanupSourceBuffer: true, autoCleanupMaxBackwardDuration: 20, autoCleanupMinBackwardDuration: 10 });
+      flvPlayer.attachMediaElement(video);
+      flvPlayer.load();
+      video.play().catch(function() {});
+      setStatus('正在播放: ' + ch.name + lineSuffix, 'status-playing');
+    } else if (window.Hls && Hls.isSupported()) {
       hls = new Hls({
         liveSyncDurationCount: 8,                // 播放点距直播边缘8个分片，给网络波动和代理延迟留更多余量
         liveMaxLatencyDurationCount: 25,         // 最大延迟25个分片，落后8~25片之间用1.1倍速平滑追赶，超25片才seek
