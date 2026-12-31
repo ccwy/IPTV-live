@@ -1452,8 +1452,17 @@
     // 编码不支持明确提示（不静默黑屏/无声）
     var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
     if (/MP2/.test(ac) && isIOS) { showPlayerError('iOS 不支持 MP2 音频', '该源音频为 MP2，iOS 浏览器无法解码，会无声或无法播放；请换 AAC 音频的源'); stopUnsupported(); }
-    else if (/H\.265/.test(vc) && window.MediaSource && !MediaSource.isTypeSupported('video/mp4; codecs="hvc1.1.6.L93.B0"') && !video.canPlayType('application/vnd.apple.mpegurl')) {
-      showPlayerError('当前浏览器不支持 H.265', '该源视频为 H.265/HEVC，此浏览器无法解码；请换 H.264 源或用 Safari 播放'); stopUnsupported();
+    else if (/H\.265/.test(vc)) {
+      var mseOk = window.MediaSource && MediaSource.isTypeSupported('video/mp4; codecs="hvc1.1.6.L93.B0"');
+      if (!mseOk && !video.canPlayType('application/vnd.apple.mpegurl')) {
+        showPlayerError('当前浏览器不支持 H.265', '该源视频为 H.265/HEVC，此浏览器无法解码；请换 H.264 源或用 Safari 播放'); stopUnsupported();
+      } else if (navigator.mediaCapabilities && navigator.mediaCapabilities.decodingInfo) {
+        // decodingInfo 探硬件加速/流畅度：无 GPU 时 HEVC 会全报不支持
+        navigator.mediaCapabilities.decodingInfo({type:'media-source', video:{contentType:'video/mp4; codecs="hvc1.1.6.L93.B0"', width:1920, height:1080, bitrate:8000000, framerate:25}}).then(function(info){
+          if (!info.supported) { showPlayerError('当前浏览器不支持 H.265', 'decodingInfo 探测不支持（可能无 GPU 硬解）；请换 H.264 源'); stopUnsupported(); }
+          else if (!info.smooth) specsDetail.textContent += ' · H.265 可能卡顿(无硬解)';
+        }).catch(function(){});
+      }
     }
   }
   video.addEventListener('loadedmetadata', updateSpecs);
