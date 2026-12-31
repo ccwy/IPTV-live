@@ -147,6 +147,9 @@ func rewriteM3U8(content, baseUrl string, trusted string) string {
 		absolute := resolveUrl(trimmed, baseUrl)
 		if absolute != "" {
 			rewritten[i] = "/stream?s=" + encryptStreamURL(absolute, baseUrl, trusted)
+			if strings.Contains(strings.ToLower(absolute), ".flv") {
+				rewritten[i] += "&f=flv" // 前端据此走 mpegts.js（令牌本身不带后缀）
+			}
 		} else {
 			rewritten[i] = line
 		}
