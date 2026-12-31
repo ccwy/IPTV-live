@@ -130,6 +130,7 @@
   var specsArrow = document.getElementById('specs-arrow');
   var specsDetail = document.getElementById('specs-detail');
   var subChips = document.getElementById('mobile-sub-chips');
+  subChips.addEventListener('wheel', function(e){ if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){ subChips.scrollLeft += e.deltaY; e.preventDefault(); } }, {passive:false});
   var activePlaylistKey = ''; var playlistCache = {}; // 本页会话内缓存已加载源，切回不重拉
   var playingPlaylistKey = ''; var playingGroup=''; var playingName=''; // 播放身份=订阅源+分组+频道名
   var mobilePlaying = false;

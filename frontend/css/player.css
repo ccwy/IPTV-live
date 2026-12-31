@@ -247,7 +247,7 @@ body {
   body[data-desktop-tab="subs"] #channel-count,
   body[data-desktop-tab="subs"] #channel-list { display: none; }
   #mobile-sub-chips {
-    display: flex; flex: 0 0 auto; gap: 8px; overflow-x: auto; padding: 12px 12px 2px;
+    display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: 8px; padding: 12px 12px 2px;
     background: #1d2947; border: 1px solid rgba(26,74,122,.55); border-bottom: none;
     border-radius: 16px 16px 0 0; box-shadow: 0 4px 16px rgba(0,0,0,.35); scrollbar-width: none;
   }
