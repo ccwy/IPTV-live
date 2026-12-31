@@ -48,8 +48,6 @@ services:
     restart: unless-stopped
     # 网络模式：bridge（桥接），容器通过端口映射对外提供服务
     network_mode: bridge
-    # 应用无持久化数据，无需挂载卷
-    # 日志默认输出到 stdout，可通过「docker logs iptv-live」或 Container Manager 日志页查看
-    # 如需将日志持久化到 NAS 目录，可取消下方注释
-    # volumes:
-    #   - ./logs:/app/logs
+    # 持久化目录：把 .m3u/.m3u8 订阅源文件放进 ./data/playlists/，自动加载为内置源（文件名即源名，放新文件不用重启）
+    volumes:
+      - ./data:/data
