@@ -174,7 +174,7 @@ body {
 
 /* ===== PC端：顶部栏 + 左播放器卡 + 右频道/订阅两卡切换（深色同移动端） ===== */
 @media (min-width: 769px) {
-  body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0,1fr) 368px; background: #14142b; }
+  body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0,1fr) 430px; background: #14142b; }
   #mobile-topbar {
     display: flex; align-items: center; grid-column: 1 / -1;
     padding: 12px 18px; background: #0f3460; border-bottom: 1px solid #1a4a7a;
@@ -206,7 +206,7 @@ body {
   #mobile-info .specs { margin-top: 8px; font-size: 12px; color: #a0a0c0; cursor: pointer; }
   #mobile-info .specs .specs-detail { display: block; margin-top: 4px; color: #d0d0e0; word-break: break-all; }
   #mobile-info .specs.collapsed .specs-detail { display: none; }
-  #repo-footer { display: block; grid-column: 1; grid-row: 3; padding: 10px 16px 14px; font-size: 12px; color: #7a7a9a; }
+  #repo-footer { display: block; grid-column: 1; grid-row: 3; width: min(calc(100% - 16px), calc((100vh - 235px) * 16 / 9)); margin: 0 auto; padding: 10px 0 14px; font-size: 12px; color: #7a7a9a; text-align: center; }
   #repo-footer a { color: #a0c0e0; text-decoration: none; }
   #repo-footer a:hover { color: #fff; text-decoration: underline; }
   /* 未播放占位（同移动端） */
