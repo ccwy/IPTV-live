@@ -194,7 +194,7 @@ docker run -d -p 19890:19890 --env-file playlist.env iptvlive:latest
 - **代理端点**：`/playlist?id=<n>`（按 id 代理内置列表）、`/proxy?url=<encodeURIComponent(目标URL)>`（通用代理）、`/stream?s=<AES密文>`（重写后下发的加密流地址，后端解密后代理）；`/config` 返回内置列表 `{id,name}`（不含 url），`/specs?s=<分片AES密文>` 后端 Range 拉分片头部解析 TS 播放规格（编码/profile/帧率/音频，移动端规格行用，起播后延迟异步探测不影响播放），`/health` 健康检查
   - 自动跟随 301/302/303/307/308 重定向（最多 5 次跳转，支持相对路径 Location）
   - 按目标同域改写 Referer 规避防盗链 403；不再转发客户端 Cookie
-  - SSRF 防护：连接前校验目标 IP，默认拦截内网/保留地址与云元数据；内网源用 `ALLOW_PRIVATE_TARGETS` 白名单（IP/CIDR+端口）放行，服务端配置的内置源（`PLAYLISTS`）为可信源自动放行其分片，回环/链路本地/元数据段永不放行
+  - SSRF 防护：连接前校验目标 IP，默认拦截内网/保留地址与云元数据；内网源用 `ALLOW_PRIVATE_TARGETS` 白名单（IP/CIDR+端口）放行，服务端配置的内置源（`PLAYLISTS`）内置源可信规则：源地址本身在内网（私有 IP/容器名/.local 等）时整链可信，分片/台标可跨内网主机；源地址是公网（第三方源）时逐播放链接判断，公网分片/台标异主机照常放行，混入的内网链接（频道/分片/KEY/台标/重定向）一律拦截，防止第三方源借 NAS 访问内网；持久化目录自有文件整表可信，回环/链路本地/元数据段永不放行
   - 响应安全：上游内容类型与响应头走白名单（非媒体类型降级为 `application/octet-stream`、仅透传安全响应头），并附加 CSP/`X-Content-Type-Options: nosniff`
   - 对外错误信息脱敏：仅返回通用文案，详细原因（含 dial 错误等）写入后端日志（受 `LOG_LEVEL` 控制）
   - HTTPS 放宽证书校验（`InsecureSkipVerify`，可用 `UPSTREAM_TLS_SKIP_VERIFY=false` 开启严格校验），兼容自签名证书源
