@@ -199,8 +199,8 @@ body {
     background: #1d2947; border: 1px solid rgba(26,74,122,.55);
     border-radius: 16px; box-shadow: 0 4px 16px rgba(0,0,0,.35); overflow: hidden;
   }
-  /* 播放区固定 16:9，高度受窗口约束时按高反算宽度居中 */
-  #player-area { flex: none; width: min(100%, calc((100vh - 230px) * 16 / 9)); aspect-ratio: 16 / 9; margin: 0 auto; }
+  /* 播放区固定 16:9：宽度铺满卡片，高度随宽度等比缩放 */
+  #player-area { flex: none; width: 100%; aspect-ratio: 16 / 9; }
   #sidebar-toggle-float, .sidebar-header { display: none !important; }
   /* 播放信息行（同移动端语义） */
   #mobile-info { display: block; flex: 0 0 auto; padding: 10px 14px 12px; }
