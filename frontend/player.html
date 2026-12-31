@@ -728,7 +728,8 @@
       hls = new Hls({
         liveSyncDurationCount: 8,                // 播放点距直播边缘8个分片，给网络波动和代理延迟留更多余量
         liveMaxLatencyDurationCount: 25,         // 最大延迟25个分片，落后8~25片之间用1.1倍速平滑追赶，超25片才seek
-        enableWorker: true,                      // Web Worker 解复用，减轻主线程压力，避免移动端软解闪烁掉帧
+        enableWorker: true,
+        ignorePlaylistParsingErrors: true, // 清单刷新换节点时不放弃播放（凤凰等源）                      // Web Worker 解复用，减轻主线程压力，避免移动端软解闪烁掉帧
         maxBufferLength: isMobile ? 30 : 60,     // 前向缓冲：移动端30秒/桌面端60秒，过大易致 SourceBuffer 溢出花屏
         maxMaxBufferLength: isMobile ? 60 : 120, // 缓冲上限：移动端60秒/桌面端120秒，防止内存过度增长
         capLevelToPlayerSize: true,              // 按播放器实际尺寸限制码率层级，避免移动端硬解超高清流花屏失真
@@ -954,7 +955,8 @@
   });
   video.addEventListener('playing', function() { if (waitingTimer) { clearTimeout(waitingTimer); waitingTimer = null; } });
   video.addEventListener('loadeddata', markFrameReady);
-  video.addEventListener('canplay', markFrameReady);
+  video.addEventListener('canplay', function() { markFrameReady(); hideLoading(); });
+  video.addEventListener('loadeddata', markFrameReady);
   video.addEventListener('playing', markFrameReady);
   video.addEventListener('pause', function() {
     btnPlay.textContent = '▶';
