@@ -18,6 +18,7 @@
     <button type="button" class="tab-btn active" id="tab-play">播放</button>
     <button type="button" class="tab-btn" id="tab-subs">订阅</button>
   </nav>
+  <button type="button" id="theme-toggle" title="切换主题">☀️</button>
 </header>
 
 <aside id="sidebar">
@@ -1576,6 +1577,12 @@
       initStartup();
     });
 })();
+</script>
+<script>
+(function(){var b=document.getElementById('theme-toggle');function apply(t){document.body.classList.toggle('light',t==='light');b.textContent=t==='light'?'🌙':'☀️';try{localStorage.setItem('iptv-theme',t);}catch(e){}}
+var saved='dark';try{saved=new URLSearchParams(location.search).get('theme')||localStorage.getItem('iptv-theme')||'dark';}catch(e){}apply(saved);
+try{if(new URLSearchParams(location.search).get('tab')==='subs'){var d=document.getElementById('dtab-subs');if(d)d.click();var m=document.getElementById('tab-subs');if(m)m.click();}}catch(e){}
+b.addEventListener('click',function(){apply(document.body.classList.contains('light')?'dark':'light');});})();
 </script>
 </body>
 </html>
