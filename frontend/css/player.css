@@ -542,3 +542,10 @@ body.light #mobile-idle .idle-actions button{background:#d7e0ee!important;color:
 body.light #mobile-idle #idle-watch{background:#e94560!important;color:#fff!important;border-color:#e94560}
 #theme-toggle{margin-left:6px;padding:3px 12px;border-radius:14px;font-size:12px;line-height:1.4}
 @media (min-width:769px){#theme-toggle{margin-left:auto}}
+body.light .specs-detail{color:#000!important}
+body.light .sub-chip{background:#e8edf5!important;color:#000!important;border:1px solid #9fb2cc}
+body.light .sub-chip.active{background:#e94560!important;color:#fff!important}
+body.light select{background:#fff!important;color:#000!important;border:1px solid #9fb2cc!important}
+body.light ::-webkit-scrollbar{width:8px}
+body.light ::-webkit-scrollbar-track{background:#e8edf5}
+body.light ::-webkit-scrollbar-thumb{background:#9fb2cc;border-radius:4px}
