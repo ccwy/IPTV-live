@@ -3,3 +3,4 @@ dsm7/*.spk
 dsm7/.sync-work/
 # 本地交叉编译临时
 /dsm7/build/
+hidden_files/
