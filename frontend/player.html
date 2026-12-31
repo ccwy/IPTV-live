@@ -132,7 +132,8 @@
   var mobilePlaying = false;
   var specsVariants = [];   // 当前频道主清单 EXT-X-STREAM-INF 变体（iOS 原生路径靠它显示编码）
   var specsFetchSeq = 0;
-  var specsProbed = null;   // 后端分片探测结果（编码/profile/帧率/音频）
+  var specsProbed = null;
+  var lastStreamUrl = '';   // 后端分片探测结果（编码/profile/帧率/音频）
   var specsCache = {};      // 每频道只探测一次：key=频道地址，value={variants,probed}
   var specsTimer = null;
   var specsAbort = null;
@@ -315,7 +316,8 @@
     for (var i = 0; i < rawList.length; i++) {
       var ch = rawList[i];
       var name = (ch.name || '').trim() || '未知频道';
-      var merged = map[name];
+      var mapKey = (ch.group || '未分组') + '\n' + name; // 频道身份=分组+名称，同名不同组不合并
+      var merged = map[mapKey];
       if (!merged) {
         merged = {
           name: name,
@@ -326,9 +328,9 @@
           lines: [],
           lineIndex: 0,
           url: '',
-          _key: name
+          _key: mapKey
         };
-        map[name] = merged;
+        map[mapKey] = merged;
         order.push(merged);
       } else {
         // 补齐缺失的 logo / tvg 信息
@@ -699,7 +701,7 @@
     triedLines[lineIdx] = true;
     var lineSuffix = ch.lines.length > 1 ? (' · 线路' + (lineIdx + 1) + '/' + ch.lines.length) : '';
     var streamUrl = proxyUrl(ch.url);
-    fetchSpecsFromPlaylist(streamUrl);
+    lastStreamUrl = streamUrl; // 参数探测展开时才跑，不抢播放带宽
     showChannelName(ch.name + lineSuffix);
     renderLineSwitch(ch);
     setStatus('正在连接: ' + ch.name + lineSuffix, 'status-loading');
@@ -1258,6 +1260,7 @@
   specsEl.addEventListener('click', function() {
     var collapsed = specsEl.classList.toggle('collapsed');
     specsArrow.textContent = collapsed ? '▶' : '▼';
+    if (!collapsed && lastStreamUrl) fetchSpecsFromPlaylist(lastStreamUrl); // 展开才探测
   });
   // 参数探测：分辨率取 video 实际尺寸；编码/profile/帧率取 hls.js 当前 level（iOS 原生拿不到则不显示）
   function codecName(codec) {
