@@ -159,7 +159,7 @@
   // 会话令牌（POST /login 换取；仅存 sessionStorage=当前窗口有效，不保存明文密码）
   // 会话令牌仅当前窗口有效（sessionStorage）：关闭窗口即失效；仅用于“新增订阅/上传”的当次验证。
   // 已加入播放列表的加载走本地缓存、不依赖令牌，因此关窗重开点播放列表仍免密。
-  var authToken = '';
+  var authToken = ''; var authRequired = false;
   try { authToken = sessionStorage.getItem('iptv-token') || ''; } catch(e) { authToken = ''; }
   var authErrorMsg = '';
   // 会话级：页面关闭/刷新时注销后端令牌，令牌不跨会话存活
@@ -262,6 +262,13 @@
     channelCount.className = '';
   }
 
+  function promptPassword() {
+    setStatus('需要输入资源加载密码', 'status-error');
+    if (typeof setMobileTab === 'function') setMobileTab('subs');
+    if (typeof setDesktopTab === 'function') setDesktopTab('subs');
+    var pw = document.getElementById('load-password');
+    if (pw) { pw.focus(); pw.placeholder = '请输入资源加载密码后重新点击该源'; }
+  }
   function setStatus(msg, type) {
     if (statusTimer) { clearTimeout(statusTimer); statusTimer = null; }
     channelCount.textContent = msg;
@@ -395,7 +402,7 @@
         applyRewritten(rewritten, name || '', url);
       })
       .catch(function(err) {
-        setStatus((err && err.auth) ? err.message : ('加载失败: ' + err.message), 'status-error');
+        if (err && err.auth) promptPassword(); else setStatus('加载失败: ' + err.message, 'status-error');
       })
       .finally(function() { loadBtn.disabled = false; });
   }
@@ -425,7 +432,7 @@
         setActivePlaylistBtn(key);
       })
       .catch(function(err) {
-        setStatus((err && err.auth) ? err.message : ('加载失败: ' + err.message), 'status-error');
+        if (err && err.auth) promptPassword(); else setStatus('加载失败: ' + err.message, 'status-error');
       })
       .finally(function() { loadBtn.disabled = false; });
   }
@@ -458,7 +465,7 @@
             setStatus('已加载 ' + allChannels.length + ' 个频道(存储空间不足,未保存)', 'status-ok');
           }
         })
-        .catch(function(err) { setStatus((err && err.auth) ? err.message : ('读取/校验失败: ' + err.message), 'status-error'); });
+        .catch(function(err) { if (err && err.auth) promptPassword(); else setStatus('读取/校验失败: ' + err.message, 'status-error'); });
     };
     reader.onerror = function() { setStatus('读取文件失败', 'status-error'); };
     reader.readAsText(file);
@@ -502,7 +509,7 @@
         item.streamM3U = rewritten; saveCustomPlaylists();
         applyRewritten(rewritten, name || item.name, key);
       })
-      .catch(function(err) { setStatus((err && err.auth) ? err.message : ('加载失败: ' + err.message), 'status-error'); });
+      .catch(function(err) { if (err && err.auth) promptPassword(); else setStatus('加载失败: ' + err.message, 'status-error'); });
   }
 
   /* ===== 分组与渲染 ===== */
@@ -1466,6 +1473,7 @@
   // 订阅 chips（播放页搜索上方）+ 订阅卡片（订阅页添加区下方），数据复用 serverPlaylists/customPlaylists
   function subSummary(key, builtin, url) {
     var type = builtin ? '内置源' : (url && url.indexOf('local://') === 0 ? '本地文件' : '自定义 URL');
+    if (!builtin && authRequired && !authToken) type += ' · 需输入密码';
     if (key === activePlaylistKey && allChannels.length) return allChannels.length + ' 个频道 · ' + type;
     return type;
   }
@@ -1587,6 +1595,7 @@
         serverPlaylists = cfg.playlists;
       }
       // 未配置资源加载密码(authRequired=false)：把“加载”按钮移到 URL 行，隐藏多余的密码行
+      authRequired = !!(cfg && cfg.authRequired);
       if (cfg && cfg.authRequired === false) {
         var _urlRow = document.getElementById('url-row');
         if (_urlRow && loadBtn) _urlRow.appendChild(loadBtn); // 移动到 URL 行（监听器随节点保留）
