@@ -577,3 +577,7 @@ body.light #mobile-sub-chips,body.light .channel-section,body.light #channel-cou
  .channel-section,#channel-count{margin:0 12px}
  #channel-list{margin:0 12px 12px;border-radius:0 0 16px 16px}
 }
+@media (max-width:768px){
+ body.light #sidebar{background:transparent!important}
+ #mobile-sub-chips,.channel-section,#channel-count,#channel-list{box-shadow:none!important}
+}
