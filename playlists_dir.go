@@ -93,7 +93,7 @@ func servePlaylistFile(rec *responseRecorder, file string) {
 		sendJSON(rec, http.StatusBadRequest, map[string]string{"error": "订阅源文件不是有效的 m3u/m3u8"})
 		return
 	}
-	rewritten := rewritePlaylistLogos([]byte(rewriteM3U8(text, "", true)), "")
+	rewritten := rewritePlaylistLogos([]byte(rewriteM3U8(text, "", "*")), "")
 	setCorsHeaders(rec)
 	rec.Header().Set("Content-Type", "application/vnd.apple.mpegurl; charset=utf-8")
 	rec.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")

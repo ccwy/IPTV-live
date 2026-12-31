@@ -79,16 +79,36 @@ func TestDialControlZeroSlash8AlwaysBlocked(t *testing.T) {
 func TestEncryptStreamURLSameHost(t *testing.T) {
 	initAesKey()
 	base := "http://akiralereal-iptv:1905/list.m3u"
-	same, _ := decryptURL(encryptStreamURL("http://akiralereal-iptv:1905/ch/1.m3u8", base, true))
+	same, _ := decryptURL(encryptStreamURL("http://akiralereal-iptv:1905/ch/1.m3u8", base, "akiralereal-iptv:1905"))
 	if same != trustedTokenPrefix+"http://akiralereal-iptv:1905/ch/1.m3u8" {
 		t.Errorf("same host not trusted: %q", same)
 	}
-	foreign, _ := decryptURL(encryptStreamURL("http://192.168.1.1/admin", "https://third.example.com/list.m3u", true))
+	foreign, _ := decryptURL(encryptStreamURL("http://192.168.1.1/admin", "https://third.example.com/list.m3u", "third.example.com"))
 	if foreign != "http://192.168.1.1/admin" {
 		t.Errorf("foreign private must not be trusted: %q", foreign)
 	}
-	own, _ := decryptURL(encryptStreamURL("http://192.168.5.10:8080/ch.m3u8", "", true))
-	if own != trustedTokenPrefix+"http://192.168.5.10:8080/ch.m3u8" {
+	own, _ := decryptURL(encryptStreamURL("http://192.168.5.10:8080/ch.m3u8", "", "*"))
+	if own != trustedAllTokenPrefix+"http://192.168.5.10:8080/ch.m3u8" {
 		t.Errorf("own file not trusted: %q", own)
+	}
+}
+
+// 内网源整链可信：分片跨内网主机放行；公网源只同主机
+func TestTrustedScopeForSource(t *testing.T) {
+	cases := map[string]string{
+		"http://akiralereal-iptv:1905/list.m3u": "*",
+		"http://192.168.5.10:8080/list.m3u":     "*",
+		"http://nas.local/list.m3u":             "*",
+		"https://third.example.com/list.m3u":    "third.example.com",
+		"https://cdn.example.com:8443/list.m3u": "cdn.example.com:8443",
+	}
+	for in, want := range cases {
+		if got := trustedScopeForSource(in); got != want {
+			t.Errorf("%s scope=%q want %q", in, got, want)
+		}
+	}
+	cross, _ := decryptURL(encryptStreamURL("http://192.168.5.20:9000/seg.ts", "http://akiralereal-iptv:1905/ch.m3u8", "*"))
+	if cross != trustedAllTokenPrefix+"http://192.168.5.20:9000/seg.ts" {
+		t.Errorf("intranet cross-host segment not trusted: %q", cross)
 	}
 }
