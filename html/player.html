@@ -160,7 +160,7 @@ body {
 /* 移动端顶部栏（桌面隐藏） */
 #mobile-topbar { display: none; }
 /* 移动端新增元素（桌面隐藏） */
-#mobile-idle, #mobile-info, #mobile-sub-chips, .sub-cards, .sub-cards-title { display: none; }
+#mobile-idle, #mobile-info, #mobile-sub-chips, .sub-cards, .sub-cards-title, .sub-add-title { display: none; }
 .group-header { display: none; }
 .status-loading { color: #e94560; }
 .status-error { color: #ff0000; }
@@ -328,7 +328,7 @@ body {
   }
   body[data-mobile-tab="subs"] #playlists:not(:has(.sub-cards-wrap)) { display: none; }
   body[data-mobile-tab="subs"] .playlists-title, body[data-mobile-tab="subs"] .playlists-list { display: none; }
-  .sub-cards-title { display: block; font-size: 13px; font-weight: 600; color: #a0c0e0; margin-bottom: 10px; }
+  .sub-cards-title, .sub-add-title { display: block; font-size: 13px; font-weight: 600; color: #a0c0e0; margin-bottom: 10px; }
   .sub-cards { display: block; overflow-y: auto; flex: 1; min-height: 0; }
   .sub-card {
     position: relative; padding: 14px; margin-bottom: 12px; cursor: pointer;
@@ -369,6 +369,7 @@ body {
   <div class="sidebar-section sub-section">
     <div id="playlists" class="playlists" hidden></div>
     <div class="sub-add-card">
+      <div class="sub-add-title">添加订阅</div>
       <div class="url-row" id="url-row">
         <input type="text" id="url-input" placeholder="播放列表 URL">
       </div>
