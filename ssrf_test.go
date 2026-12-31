@@ -30,7 +30,7 @@ func TestDialControl(t *testing.T) {
 	privateTargets = parsePrivateTargets("192.168.1.10:8080")
 	allowPrivateNetwork = false
 	ctx := context.Background()
-	trusted := withTrustedSource(ctx)
+	trusted := withTrustedSource(ctx, "192.168.1.11:8080")
 	cases := []struct {
 		ctx  context.Context
 		addr string
@@ -72,5 +72,23 @@ func TestDialControlZeroSlash8AlwaysBlocked(t *testing.T) {
 		if !isAlwaysBlockedIP(net.ParseIP(ip)) {
 			t.Errorf("%s 应属永不放行段", ip)
 		}
+	}
+}
+
+// 按播放链接逐条判断可信：同主机带可信前缀，异主机内网不带
+func TestEncryptStreamURLSameHost(t *testing.T) {
+	initAesKey()
+	base := "http://akiralereal-iptv:1905/list.m3u"
+	same, _ := decryptURL(encryptStreamURL("http://akiralereal-iptv:1905/ch/1.m3u8", base, true))
+	if same != trustedTokenPrefix+"http://akiralereal-iptv:1905/ch/1.m3u8" {
+		t.Errorf("same host not trusted: %q", same)
+	}
+	foreign, _ := decryptURL(encryptStreamURL("http://192.168.1.1/admin", "https://third.example.com/list.m3u", true))
+	if foreign != "http://192.168.1.1/admin" {
+		t.Errorf("foreign private must not be trusted: %q", foreign)
+	}
+	own, _ := decryptURL(encryptStreamURL("http://192.168.5.10:8080/ch.m3u8", "", true))
+	if own != trustedTokenPrefix+"http://192.168.5.10:8080/ch.m3u8" {
+		t.Errorf("own file not trusted: %q", own)
 	}
 }
