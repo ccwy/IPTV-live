@@ -16,7 +16,7 @@ if [ -z "$VERSION" ]; then
   VERSION="${VERSION#v}"
 fi
 command -v go >/dev/null || { echo "ERROR: 未找到 go"; exit 1; }
-[ -f "$IPTV_SRC/main.go" ] || { echo "ERROR: '$IPTV_SRC' 不像 IPTV-live 源码目录（缺 main.go）"; exit 1; }
+[ -f "$IPTV_SRC/backend/main.go" ] || { echo "ERROR: '$IPTV_SRC' 不像 IPTV-live 源码目录（缺 backend/main.go）"; exit 1; }
 
 echo "IPTV source : $IPTV_SRC"
 echo "Version     : $VERSION"

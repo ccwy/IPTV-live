@@ -171,7 +171,7 @@ jobs:
       - name: 🏗️ 编译 linux/${{ matrix.goarch }} 二进制
         run: |
           CGO_ENABLED=0 GOOS=linux GOARCH=${{ matrix.goarch }} \
-            go build -trimpath -ldflags "-s -w -X main.version=${{ needs.prepare.outputs.tag || 'dev' }}" -o "$RUNNER_TEMP/iptv-live" .
+            go build -trimpath -ldflags "-s -w -X main.version=${{ needs.prepare.outputs.tag || 'dev' }}" -o "$RUNNER_TEMP/iptv-live" ./backend
           file "$RUNNER_TEMP/iptv-live"
 
       - name: 📦 打包群晖 SPK
