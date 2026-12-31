@@ -130,7 +130,7 @@
   var specsDetail = document.getElementById('specs-detail');
   var subChips = document.getElementById('mobile-sub-chips');
   var activePlaylistKey = '';
-  var playingPlaylistKey = ''; // 正在播放频道所属源，切源看同名频道不高亮
+  var playingPlaylistKey = ''; var playingGroup=''; var playingName=''; // 播放身份=订阅源+分组+频道名
   var mobilePlaying = false;
   var specsVariants = [];   // 当前频道主清单 EXT-X-STREAM-INF 变体（iOS 原生路径靠它显示编码）
   var specsFetchSeq = 0;
@@ -554,7 +554,7 @@
     function appendChannel(ch) {
       (function(ch) {
         var li = document.createElement('li');
-        li.className = 'channel-item' + (currentChannel && playingPlaylistKey === activePlaylistKey && currentChannel._key === ch._key ? ' active' : '');
+        li.className = 'channel-item' + (playingPlaylistKey === activePlaylistKey && playingGroup === (ch.group||'未分组') && playingName === ch.name ? ' active' : '');
         li.setAttribute('data-key', ch._key);
 
         // logo（有图用img，无图用首字母占位）
@@ -605,7 +605,7 @@
         groupMap[g].push(list[i]);
       }
       groupOrder.forEach(function(g) {
-        var collapsed = !!collapsedGroups[g];
+        var collapsed = !!collapsedGroups[g] && !(playingPlaylistKey === activePlaylistKey && playingGroup === g);
         var head = document.createElement('li');
         head.className = 'group-header' + (collapsed ? ' collapsed' : '');
         var title = document.createElement('span');
@@ -633,7 +633,7 @@
     // 切回正在播放的订阅源时，滚动定位到播放频道（分组+名称+源一致才定位）
     if (currentChannel && playingPlaylistKey && playingPlaylistKey === activePlaylistKey) {
       var act = channelList.querySelector('.channel-item.active');
-      if (act) act.scrollIntoView({ block: 'center' });
+      if (act) requestAnimationFrame(function(){ act.scrollIntoView({ block: 'center' }); });
     }
   }
 
@@ -700,7 +700,7 @@
     ch.lineIndex = lineIdx;
     ch.url = ch.lines[lineIdx].url;
     currentChannel = ch;
-    if (!isFailover) playingPlaylistKey = activePlaylistKey;
+    if (!isFailover) { playingPlaylistKey = activePlaylistKey; playingGroup = ch.group||'未分组'; playingName = ch.name; }
     mobilePlaying = true;
     video.classList.remove('frame-ready'); // 新频道首帧就绪前隐藏，避免旧帧/未适配尺寸闪烁
     showLoading(ch.name); // 缓冲动画层，首帧 playing 后淡出
