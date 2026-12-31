@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"iptv-live/frontend"
 	"log"
 	"net/http"
 	"os"
@@ -173,7 +174,7 @@ func routeHandler(w http.ResponseWriter, r *http.Request) {
 // 静态文件服务（资源已通过 go:embed 嵌入二进制）
 func serveStatic(w http.ResponseWriter, r *http.Request, pathname string) {
 	if pathname == "/" {
-		pathname = "/html/player.html"
+		pathname = "/player.html"
 	}
 
 	// 防止目录遍历：规范化路径，拒绝越界（embed.FS 本身亦无法越界，此处保持与原版一致返回 403）
@@ -185,7 +186,7 @@ func serveStatic(w http.ResponseWriter, r *http.Request, pathname string) {
 	}
 	clean = strings.TrimPrefix(clean, "/")
 
-	data, err := staticFS.ReadFile(clean)
+	data, err := frontend.StaticFS.ReadFile(clean)
 	if err != nil {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.WriteHeader(http.StatusNotFound)
@@ -193,7 +194,7 @@ func serveStatic(w http.ResponseWriter, r *http.Request, pathname string) {
 		return
 	}
 
-	if clean == "html/player.html" {
+	if clean == "player.html" {
 		data = []byte(strings.ReplaceAll(string(data), "__VERSION__", version))
 	}
 

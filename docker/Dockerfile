@@ -3,12 +3,10 @@
 FROM golang:1.22-alpine AS builder
 WORKDIR /build
 COPY go.mod ./
-COPY *.go ./
-COPY html/ ./html/
-COPY js/ ./js/
-COPY img/ ./img/
+COPY backend/ ./backend/
+COPY frontend/ ./frontend/
 ARG VERSION=dev
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w -X main.version=${VERSION}" -o /iptv-live .
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w -X main.version=${VERSION}" -o /iptv-live ./backend
 
 # 阶段二：scratch 最小镜像（仅含静态二进制，无 shell/包管理器，约 10-15MB）
 FROM scratch

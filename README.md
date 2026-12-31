@@ -204,25 +204,24 @@ docker run -d -p 19890:19890 --env-file playlist.env iptvlive:latest
 ## 项目结构
 
 ```
-├── main.go          # 入口：配置加载、路由、静态文件服务
-├── proxy.go         # CORS 代理：重定向跟随、M3U8 检测、流式转发、SSRF 防护、响应头白名单
-├── rewrite.go       # M3U8 内容重写、内容类型白名单、URL 解析、encodeURIComponent
-├── crypto.go        # 流地址 AES-256-GCM 加解密（/stream 密文）
-├── logger.go        # 日志级别控制（LOG_LEVEL）
-├── embed.go         # go:embed 静态资源嵌入
-├── go.mod           # Go 模块定义（零外部依赖）
-├── html/
-│   └── player.html  # 前端播放页面（单文件）
-├── js/
-│   └── hls.min.js   # 本地 hls.js 库（浏览器端播放）
-├── img/
-│   └── favicon.ico  # 网站图标
-├── docker/
-│   ├── Dockerfile   # Go 多阶段构建（scratch 最小镜像）
-│   └── docker-compose.yml  # 群晖 Docker Compose 部署配置
-├── .github/workflows/
-│   └── docker-build.yml  # CI：Docker 镜像构建发布
-├── .dockerignore
+├── frontend/            # 前端整体
+│   ├── player.html      # 播放页面
+│   ├── css/player.css   # 样式
+│   ├── js/hls.min.js    # 本地 hls.js 库
+│   ├── img/favicon.ico  # 网站图标
+│   └── embed.go         # go:embed 静态资源嵌入
+├── backend/             # 后端整体（Go package main，按功能分文件）
+│   ├── main.go          # 入口：配置、路由、静态文件服务
+│   ├── proxy.go         # 代理/SSRF/登录令牌
+│   ├── rewrite.go       # M3U8 重写
+│   ├── migu.go          # 咪咕源
+│   ├── specs.go         # 播放参数探测
+│   ├── playlists_dir.go # 持久化订阅源目录
+│   ├── crypto.go        # 流地址加解密
+│   └── logger.go        # 日志
+├── docker/              # Dockerfile + compose
+├── dsm7/                # 群晖 SPK 打包
+├── go.mod
 ├── README.md
 └── LICENSE
 ```
