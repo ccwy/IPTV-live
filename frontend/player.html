@@ -467,11 +467,7 @@
   // 加载本地上传的播放列表(从 localStorage 中存储的 M3U 原文解析,无需网络请求)
   // 点击播放列表（已加入的订阅）：优先用缓存内容加载，不再验证密码；无缓存(旧数据)才回退到一次验证加载
   function loadCustomPlaylist(p) {
-    if (p.streamM3U) {
-      if (p.url.indexOf('local://') !== 0) urlInput.value = p.url; // 回填便于查看/编辑
-      applyRewritten(p.streamM3U, p.name, p.url);
-      return;
-    }
+    if (p.url.indexOf('local://') !== 0) urlInput.value = p.url;
     if (p.url.indexOf('local://') === 0) { loadPlaylistFromLocal(p.url, p.name); }
     else { urlInput.value = p.url; loadPlaylistFromUrl(p.url, p.name); }
   }
@@ -485,11 +481,7 @@
       setStatus('本地播放列表数据已丢失,请重新上传文件', 'status-error');
       return;
     }
-    // 已缓存重写内容：直接加载，无需密码验证
-    if (item.streamM3U) {
-      applyRewritten(item.streamM3U, name || item.name, key);
-      return;
-    }
+
     if (!item.content) {
       setStatus('本地播放列表数据已丢失,请重新上传文件', 'status-error');
       return;
@@ -1579,8 +1571,7 @@
       // 用户自定义在线列表：若已缓存则直接加载（免密码），否则回填输入框并走一次验证加载
       var _ci = null;
       for (var _k = 0; _k < customPlaylists.length; _k++) { if (customPlaylists[_k].url === target) { _ci = customPlaylists[_k]; break; } }
-      if (_ci && _ci.streamM3U) {
-        applyRewritten(_ci.streamM3U, _ci.name || matchPlaylistName(target), target);
+      if (false) {
       } else {
         urlInput.value = target;
         loadPlaylistFromUrl(target, matchPlaylistName(target));
