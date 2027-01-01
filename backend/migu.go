@@ -324,7 +324,7 @@ func miguFetchPlayURL(pid string) (string, error) {
 		u, err := miguFetchPlayURLRate(pid, rt)
 		if err == nil {
 			if rt != miguRateType {
-				logInfof("[MIGU] 降档取流成功 ch=%s rateType=%d", pid, rt)
+				logDebugf("[MIGU] 降档取流成功 ch=%s rateType=%d", pid, rt)
 			}
 			return u, nil
 		}
@@ -520,7 +520,7 @@ func handleMigu(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if u, err := url.Parse(playURL); err == nil {
-		logInfof("[MIGU] 取流成功 ch=%s host=%s path=%s", ch, u.Host, u.Path)
+		logDebugf("[MIGU] 取流成功 ch=%s host=%s path=%s", ch, u.Host, u.Path)
 	}
 	proxyByTargetUrlClient(rec, r.WithContext(withTrustedSource(r.Context(), urlHost(playURL))), playURL, miguStreamClient)
 }
