@@ -1360,7 +1360,7 @@
       function segmentToken(text) {
         var lines = text.split(/\r?\n/);
         for (var i = 0; i < lines.length; i++) {
-          var m = lines[i].trim().match(/^\/stream\?s=([^\s]+)$/);
+          var m = lines[i].trim().match(/^\/stream\?s=([^&\s]+)/);
           if (m) return m[1];
         }
         return '';
