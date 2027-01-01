@@ -26,6 +26,18 @@ func ensurePlaylistDir() {
 		return
 	}
 	logInfof("订阅源目录: %s（.m3u/.m3u8 文件自动加载为内置源）", dir)
+	items := scanPlaylistDir()
+	if len(items) == 0 {
+		logInfof("目录订阅源: 无")
+		return
+	}
+	for _, it := range items {
+		n := 0
+		if data, err := os.ReadFile(it.File); err == nil {
+			n = strings.Count(string(data), "#EXTINF")
+		}
+		logInfof("目录订阅源: %s（%d 个频道）", it.Name, n)
+	}
 }
 
 // scanPlaylistDir 返回目录内订阅源文件（按文件名排序），只认 .m3u/.m3u8 普通文件。
