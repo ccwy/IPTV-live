@@ -1023,7 +1023,7 @@ func handleM3U8Response(rec *responseRecorder, r *http.Request, resp *http.Respo
 			rec.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
 			rec.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
 			rec.Header().Set("Content-Length", strconv.Itoa(len(rawBuf)))
-			rec.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+			rec.Header().Set("Cache-Control", "max-age=0, must-revalidate")
 			rec.Header().Set("Pragma", "no-cache")
 			rec.WriteHeader(status304to200(resp.StatusCode))
 			_, _ = rec.Write(rawBuf)
@@ -1051,7 +1051,7 @@ func handleM3U8Response(rec *responseRecorder, r *http.Request, resp *http.Respo
 	rec.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
 	rec.Header().Set("Content-Length", strconv.Itoa(len(body)))
 	// 禁用浏览器缓存：直播播放列表必须每次拉取最新版本，旧播放列表会导致播放跳帧
-	rec.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+	rec.Header().Set("Cache-Control", "max-age=0, must-revalidate")
 	rec.Header().Set("Pragma", "no-cache")
 	rec.WriteHeader(status304to200(resp.StatusCode))
 	_, _ = rec.Write([]byte(body))
