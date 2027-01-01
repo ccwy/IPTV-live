@@ -13,6 +13,7 @@ import (
 
 type hevcProbeEntry struct {
 	isHEVC bool
+	codecs string // 实际源 hvc1 CODECS，探测不到为空
 	at     time.Time
 }
 
@@ -29,18 +30,22 @@ func wrapHEVCMediaPlaylist(ctx context.Context, body, baseUrl, trusted string) s
 	if strings.HasSuffix(baseUrl, "#hevcwrap") {
 		return body // 已是包装清单指向的媒体清单，不再包
 	}
-	if !probePlaylistHEVC(ctx, body, baseUrl) {
+	isHEVC, codecs := probePlaylistHEVC(ctx, body, baseUrl)
+	if !isHEVC {
 		return body
 	}
+	if codecs == "" {
+		codecs = "hvc1.1.6.L93.B0"
+	}
 	self := "/stream?s=" + encryptStreamURL(baseUrl+"#hevcwrap", baseUrl, trusted)
-	return "#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-STREAM-INF:BANDWIDTH=8000000,CODECS=\"hvc1.1.6.L93.B0,mp4a.40.2\"\n" + self + "\n"
+	return "#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-STREAM-INF:BANDWIDTH=8000000,CODECS=\"" + codecs + ",mp4a.40.2\"\n" + self + "\n"
 }
 
-func probePlaylistHEVC(ctx context.Context, body, baseUrl string) bool {
+func probePlaylistHEVC(ctx context.Context, body, baseUrl string) (bool, string) {
 	hevcProbeCacheMu.Lock()
 	if e, ok := hevcProbeCache[baseUrl]; ok && time.Since(e.at) < 10*time.Minute {
 		hevcProbeCacheMu.Unlock()
-		return e.isHEVC
+		return e.isHEVC, e.codecs
 	}
 	hevcProbeCacheMu.Unlock()
 
@@ -57,20 +62,23 @@ func probePlaylistHEVC(ctx context.Context, body, baseUrl string) bool {
 		}
 	}
 	isHEVC := false
+	codecs := ""
 	if token != "" {
 		if segURL, err := decryptURL(token); err == nil {
 			segURL = strings.TrimPrefix(segURL, trustedAllTokenPrefix)
 			segURL = strings.TrimPrefix(segURL, trustedTokenPrefix)
 			if data, err := fetchSegmentHead(ctx, segURL); err == nil && len(data) > 0 {
-				isHEVC = probeTS(data).VideoCodec == "H.265"
+				specs := probeTS(data)
+				isHEVC = specs.VideoCodec == "H.265"
+				codecs = specs.VideoProfile
 			}
 		}
 	}
 	hevcProbeCacheMu.Lock()
-	hevcProbeCache[baseUrl] = hevcProbeEntry{isHEVC: isHEVC, at: time.Now()}
+	hevcProbeCache[baseUrl] = hevcProbeEntry{isHEVC: isHEVC, codecs: codecs, at: time.Now()}
 	hevcProbeCacheMu.Unlock()
 	if isHEVC {
-		logInfof("[HEVC] 媒体清单补 CODECS url=%s", baseUrl)
+		logInfof("[HEVC] 媒体清单补 CODECS=%s url=%s", codecs, baseUrl)
 	}
-	return isHEVC
+	return isHEVC, codecs
 }
