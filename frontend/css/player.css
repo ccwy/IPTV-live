@@ -3,6 +3,7 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   background: #1a1a2e; color: #e0e0e0;
   height: 100vh;      /* 老浏览器回退 */
+  height: -webkit-fill-available; /* iOS 14 Safari 工具栏适配 */
   height: 100dvh;     /* 移动端 Chrome/Safari 动态视口，工具栏显隐时自动适配 */
   display: flex; overflow: hidden;
 }
@@ -321,9 +322,10 @@ body {
 @media (max-width: 768px) {
   body { flex-direction: column; background: #14142b; }
   #mobile-topbar {
-    display: flex; align-items: center; gap: 10px; flex: 0 0 auto;
+    display: flex; align-items: center; gap: 10px; flex: 0 0 auto; order: -1;
     padding: 10px 14px; background: #0f3460; border-bottom: 1px solid #1a4a7a;
   }
+  body > * { min-height: 0; }
   #mobile-topbar .brand { font-size: 16px; font-weight: 600; color: #e94560; letter-spacing: 1px; }
   #mobile-topbar .brand .version { font-size: 11px; font-weight: 400; color: #a0a0c0; letter-spacing: 0; margin-left: 6px; }
   #mobile-topbar .tabs { margin-left: auto; display: flex; gap: 6px; }
