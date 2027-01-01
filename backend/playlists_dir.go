@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"sync"
 	"io"
 	"net/http"
 	"os"
@@ -26,21 +27,18 @@ func ensurePlaylistDir() {
 		return
 	}
 	logInfof("订阅源目录: %s（.m3u/.m3u8 文件自动加载为内置源）", dir)
-	items := scanPlaylistDir()
-	if len(items) == 0 {
+	if items := scanPlaylistDir(); len(items) == 0 {
 		logInfof("目录订阅源: 无")
-		return
-	}
-	for _, it := range items {
-		n := 0
-		if data, err := os.ReadFile(it.File); err == nil {
-			n = strings.Count(string(data), "#EXTINF")
-		}
-		logInfof("目录订阅源: %s（%d 个频道）", it.Name, n)
 	}
 }
 
+var (
+	playlistDirMu   sync.Mutex
+	playlistDirSeen = map[string]string{} // 文件 -> 大小+修改时间签名
+)
+
 // scanPlaylistDir 返回目录内订阅源文件（按文件名排序），只认 .m3u/.m3u8 普通文件。
+// 增删改变动打日志。
 func scanPlaylistDir() []playlistItem {
 	dir := playlistDir()
 	entries, err := os.ReadDir(dir)
@@ -63,7 +61,63 @@ func scanPlaylistDir() []playlistItem {
 		})
 	}
 	sort.Slice(items, func(i, j int) bool { return items[i].File < items[j].File })
+	logPlaylistDirChanges(items)
 	return items
+}
+
+func logPlaylistDirChanges(items []playlistItem) {
+	playlistDirMu.Lock()
+	defer playlistDirMu.Unlock()
+	current := map[string]string{}
+	for _, it := range items {
+		sig := ""
+		if fi, err := os.Stat(it.File); err == nil {
+			sig = fi.ModTime().String() + "/" + int64ToStr(fi.Size())
+		}
+		current[it.File] = sig
+		old, seen := playlistDirSeen[it.File]
+		if !seen {
+			n := 0
+			if data, err := os.ReadFile(it.File); err == nil {
+				n = strings.Count(string(data), "#EXTINF")
+			}
+			logInfof("目录订阅源新增: %s（%d 个频道）", it.Name, n)
+		} else if old != sig {
+			n := 0
+			if data, err := os.ReadFile(it.File); err == nil {
+				n = strings.Count(string(data), "#EXTINF")
+			}
+			logInfof("目录订阅源更新: %s（%d 个频道）", it.Name, n)
+		}
+	}
+	for file := range playlistDirSeen {
+		if _, ok := current[file]; !ok {
+			logInfof("目录订阅源移除: %s", strings.TrimSuffix(filepath.Base(file), filepath.Ext(file)))
+		}
+	}
+	playlistDirSeen = current
+}
+
+func int64ToStr(v int64) string {
+	if v == 0 {
+		return "0"
+	}
+	neg := v < 0
+	if neg {
+		v = -v
+	}
+	var b [20]byte
+	i := len(b)
+	for v > 0 {
+		i--
+		b[i] = byte('0' + v%10)
+		v /= 10
+	}
+	if neg {
+		i--
+		b[i] = '-'
+	}
+	return string(b[i:])
 }
 
 // allBuiltinPlaylists 环境变量源在前、目录源在后，实时合并。
