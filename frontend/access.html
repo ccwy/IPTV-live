@@ -6,17 +6,23 @@
 <title>需要密码</title>
 <style>
 body{font-family:-apple-system,"Microsoft YaHei",sans-serif;background:#14161a;color:#eee;min-height:100vh;margin:0;display:flex;align-items:center;justify-content:center}
+body.light{background:#f5f7fa;color:#333}
 .c{width:100%;max-width:360px;padding:0 16px;box-sizing:border-box}
-.card{background:#1e2128;border-radius:10px;padding:32px 24px;text-align:center}
+.card{background:#1e2128;border-radius:10px;padding:32px 24px;text-align:center;position:relative}
+body.light .card{background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.08)}
 h1{font-size:20px;margin:0 0 8px}
 p{color:#999;font-size:14px;margin:0 0 20px}
+body.light p{color:#888}
 .err{color:#e74c3c;font-size:14px;margin-bottom:12px;min-height:18px}
 input{width:100%;padding:10px 12px;border:1px solid #333;border-radius:6px;font-size:16px;box-sizing:border-box;margin-bottom:12px;background:#14161a;color:#eee}
+body.light input{border-color:#ddd;background:#fff;color:#333}
 button{width:100%;padding:10px;border:none;border-radius:6px;background:#27ae60;color:#fff;font-size:16px;cursor:pointer}
+#theme-toggle{position:absolute;top:12px;right:12px;width:auto;padding:4px 8px;background:transparent;font-size:18px}
 </style>
 </head>
 <body>
 <div class="c"><div class="card">
+<button type="button" id="theme-toggle" title="切换主题">☀️</button>
 <h1>🔒 需要密码</h1>
 <p>IPTV Live 已加密</p>
 <div class="err" id="err"></div>
@@ -24,6 +30,9 @@ button{width:100%;padding:10px;border:none;border-radius:6px;background:#27ae60;
 <button id="btn">解锁</button>
 </div></div>
 <script>
+(function(){var b=document.getElementById('theme-toggle');function apply(t){document.body.classList.toggle('light',t==='light');b.textContent=t==='light'?'🌙':'☀️';try{localStorage.setItem('iptv-theme',t);}catch(e){}}
+var saved='dark';try{saved=localStorage.getItem('iptv-theme')||'dark';}catch(e){}apply(saved);
+b.onclick=function(){apply(document.body.classList.contains('light')?'dark':'light');};})();
 function go(){
   var pw=document.getElementById('pw').value;
   fetch('/access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})})
