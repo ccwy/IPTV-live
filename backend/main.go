@@ -130,6 +130,13 @@ func routeHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if pathname == "/access" {
+		handleAccess(w, r)
+		return
+	}
+	if pathname != "/health" && !requireAccess(w, r) {
+		return
+	}
 	if strings.HasPrefix(pathname, "/dash/") {
 		handleDash(w, r)
 		return

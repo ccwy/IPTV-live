@@ -107,6 +107,7 @@ services:
       # 日志级别：debug / info / warn / error / off（越大越安静），默认 info（不打印逐请求日志）
       # LOG_LEVEL: "info"
       # LOAD_PASSWORD: "your-password"   # 资源加载密码（可选），留空不校验
+      # ACCESS_PASSWORD: "your-password" # 整站访问密码（可选），留空不校验
     restart: unless-stopped
     network_mode: bridge             # 网络模式：bridge（桥接），容器通过端口映射对外提供服务
 ```
@@ -172,6 +173,7 @@ docker run -d -p 19890:19890 --env-file playlist.env iptvlive:latest
 | `MIGU_RATE_TYPE` | 咪咕画质：2=标清 3=720p 4=蓝光 7=原画 9=4K（4 以上需 VIP），失败自动降档 | `3` | `-e MIGU_RATE_TYPE=2` |
 | `MIGU_ENABLE_H265` | 咪咕 H.265（桌面浏览器多不能播） | `false` | `-e MIGU_ENABLE_H265=true` |
 | `MIGU_REFRESH_TOKEN` | 咪咕 token 每 30 天自动刷新 | `true` | `-e MIGU_REFRESH_TOKEN=false` |
+| `ACCESS_PASSWORD` | 整站访问密码：设置后打开页面先输密码，未解锁所有接口不可用；留空/`-` 不校验 | 空（`-`） | `-e ACCESS_PASSWORD=123456` |
 | `LOAD_PASSWORD` | 资源加载密码：仅对“网页输入的自定义源”和“本地文件上传”生效，预置(内置)源无需密码；留空/`-` 不校验。用于防止代理被滥用 | 空（`-`） | `-e LOAD_PASSWORD=your-pass` |
 
 > 说明：`UPSTREAM_UA` 不设置时默认使用 APTV 播放器真实 UA `AptvPlayer/1.5.13`（部分直播源仅放行 APTV）；若某些源要求 `okhttp`/`OTT`/`iPhone` 等，用该变量覆盖即可。
