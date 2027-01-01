@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"iptv-live/frontend"
 	"net/http"
 	"strconv"
 	"strings"
@@ -106,47 +107,13 @@ func handleAccess(w http.ResponseWriter, r *http.Request) {
 }
 
 func serveAccessPage(w http.ResponseWriter) {
+	data, err := frontend.StaticFS.ReadFile("access.html")
+	if err != nil {
+		sendJSON(w, http.StatusUnauthorized, map[string]string{"error": "需要访问密码"})
+		return
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusUnauthorized)
-	_, _ = w.Write([]byte(accessPageHTML))
+	_, _ = w.Write(data)
 }
-
-const accessPageHTML = `<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>需要密码</title>
-<style>
-body{font-family:-apple-system,"Microsoft YaHei",sans-serif;background:#14161a;color:#eee;min-height:100vh;margin:0;display:flex;align-items:center;justify-content:center}
-.c{width:100%;max-width:360px;padding:0 16px;box-sizing:border-box}
-.card{background:#1e2128;border-radius:10px;padding:32px 24px;text-align:center}
-h1{font-size:20px;margin:0 0 8px}
-p{color:#999;font-size:14px;margin:0 0 20px}
-.err{color:#e74c3c;font-size:14px;margin-bottom:12px;min-height:18px}
-input{width:100%;padding:10px 12px;border:1px solid #333;border-radius:6px;font-size:16px;box-sizing:border-box;margin-bottom:12px;background:#14161a;color:#eee}
-button{width:100%;padding:10px;border:none;border-radius:6px;background:#27ae60;color:#fff;font-size:16px;cursor:pointer}
-</style>
-</head>
-<body>
-<div class="c"><div class="card">
-<h1>🔒 需要密码</h1>
-<p>IPTV Live 已加密</p>
-<div class="err" id="err"></div>
-<input type="password" id="pw" placeholder="输入密码" autofocus>
-<button id="btn">解锁</button>
-</div></div>
-<script>
-function go(){
-  var pw=document.getElementById('pw').value;
-  fetch('/access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})})
-    .then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d};});})
-    .then(function(x){ if(x.ok){location.reload();} else {document.getElementById('err').textContent=x.d.error||'密码错误';} })
-    .catch(function(){document.getElementById('err').textContent='请求失败';});
-}
-document.getElementById('btn').onclick=go;
-document.getElementById('pw').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
-</script>
-</body>
-</html>`
