@@ -1622,7 +1622,7 @@
 (function(){var b=document.getElementById('theme-toggle');function apply(t){document.body.classList.toggle('light',t==='light');b.textContent=t==='light'?'🌙':'☀️';try{localStorage.setItem('iptv-theme',t);}catch(e){}}
 var saved='dark';try{saved=new URLSearchParams(location.search).get('theme')||localStorage.getItem('iptv-theme')||'dark';}catch(e){}apply(saved);
 try{if(new URLSearchParams(location.search).get('tab')==='subs'){var d=document.getElementById('dtab-subs');if(d)d.click();var m=document.getElementById('tab-subs');if(m)m.click();}}catch(e){}
-b.addEventListener('click',function(){apply(document.body.classList.contains('light')?'dark':'light');});})();
+b.addEventListener('click',function(){document.body.classList.add('theme-switching');apply(document.body.classList.contains('light')?'dark':'light');requestAnimationFrame(function(){requestAnimationFrame(function(){document.body.classList.remove('theme-switching');});});});})();
 </script>
 </body>
 </html>
