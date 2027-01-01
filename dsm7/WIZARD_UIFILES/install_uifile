@@ -25,7 +25,24 @@
       },
       {
         "type": "statictext",
-        "desc": "预置(内置)源无需密码；Docker 部署用环境变量 LOAD_PASSWORD 设置。"
+        "desc": "整站访问密码（可选）：设置后打开页面先输密码；留空不校验，关浏览器失效。"
+      },
+      {
+        "type": "password",
+        "subitems": [
+          {
+            "key": "wizard_access_password",
+            "desc": "整站访问密码（可选，留空不校验）",
+            "defaultValue": "",
+            "validator": {
+              "allowBlank": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "statictext",
+        "desc": "预置(内置)源无需资源加载密码；Docker 部署用环境变量 LOAD_PASSWORD / ACCESS_PASSWORD 设置。"
       },
       {
         "type": "statictext",
