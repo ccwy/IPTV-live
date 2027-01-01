@@ -3,7 +3,9 @@ package main
 import (
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"errors"
 	"log"
@@ -33,10 +35,11 @@ func encryptURL(url string) string {
 	if err != nil {
 		return ""
 	}
-	nonce := make([]byte, gcm.NonceSize())
-	if _, err := rand.Read(nonce); err != nil {
-		return ""
-	}
+	// 确定性 nonce：同一 URL 每次加密结果一致，分片 URI 在清单刷新间保持不变
+	// （随机 nonce 会让同 MEDIA-SEQUENCE 分片 URI 每次都变，iOS 原生 HLS 判定清单异常不拉新片）
+	mac := hmac.New(sha256.New, aesKey)
+	mac.Write([]byte(url))
+	nonce := mac.Sum(nil)[:gcm.NonceSize()]
 	// Seal 返回 nonce + ciphertext（append 到 nonce 后面）
 	sealed := gcm.Seal(nonce, nonce, []byte(url), nil)
 	return base64.URLEncoding.EncodeToString(sealed)

@@ -212,6 +212,9 @@ func probeTS(data []byte) streamSpecs {
 			if st == 0x1B {
 				parseH264SPS(payloads[pid], &specs)
 			}
+			if st == 0x24 {
+				parseHEVCSPS(payloads[pid], &specs)
+			}
 		}
 		if !info.video && specs.AudioCodec == "" && st != 0x06 {
 			specs.AudioCodec = info.name
@@ -526,4 +529,129 @@ func parseMP2(payload []byte, specs *streamSpecs) {
 		}
 		return
 	}
+}
+
+// ---- HEVC SPS：解析 profile_tier_level 生成 hvc1 CODECS 字符串 ----
+// CODECS 格式 hvc1.<profile_space><profile_idc>.<compat_flags hex>.L<level>.<constraints hex>
+// 例 hvc1.1.6.L93.B0 = Main profile, level 3.1
+func parseHEVCSPS(payload []byte, specs *streamSpecs) {
+	for i := 0; i+4 < len(payload); i++ {
+		start := -1
+		if payload[i] == 0 && payload[i+1] == 0 && payload[i+2] == 1 {
+			start = i + 3
+		} else if i+5 < len(payload) && payload[i] == 0 && payload[i+1] == 0 && payload[i+2] == 0 && payload[i+3] == 1 {
+			start = i + 4
+		}
+		if start < 0 || start+2 >= len(payload) {
+			continue
+		}
+		nalType := (payload[start] >> 1) & 0x3F
+		if nalType != 33 { // SPS
+			continue
+		}
+		end := len(payload)
+		for j := start + 2; j+3 < len(payload); j++ {
+			if payload[j] == 0 && payload[j+1] == 0 && (payload[j+2] == 1 || (payload[j+2] == 0 && j+3 < len(payload) && payload[j+3] == 1)) {
+				end = j
+				break
+			}
+		}
+		if parseHEVCSPSNAL(payload[start:end], specs) {
+			return
+		}
+	}
+}
+
+func parseHEVCSPSNAL(nal []byte, specs *streamSpecs) bool {
+	if len(nal) < 4 {
+		return false
+	}
+	// RBSP 去防竞争字节
+	rbsp := make([]byte, 0, len(nal))
+	for i := 2; i < len(nal); i++ { // 跳 2 字节 NAL 头
+		if i+2 < len(nal) && nal[i] == 0 && nal[i+1] == 0 && nal[i+2] == 3 {
+			rbsp = append(rbsp, 0, 0)
+			i += 2
+			continue
+		}
+		rbsp = append(rbsp, nal[i])
+	}
+	br := &bitReader{data: rbsp}
+	br.bits(4) // sps_video_parameter_set_id
+	maxSubLayers := br.bits(3)
+	br.bit() // sps_temporal_id_nesting
+	// profile_tier_level(1, maxSubLayers)
+	profileSpace := br.bits(2)
+	tier := br.bit()
+	profileIDC := br.bits(5)
+	compat := uint32(br.bits(32))
+	constraints := make([]byte, 6)
+	for i := range constraints {
+		constraints[i] = byte(br.bits(8))
+	}
+	levelIDC := br.bits(8)
+	_ = maxSubLayers
+	_ = tier
+	if profileIDC == 0 || levelIDC == 0 {
+		return false
+	}
+	// compat flags 按位反转后 hex（RFC 6381 / ISO 14496-15 规定）
+	var rev uint32
+	for i := 0; i < 32; i++ {
+		if compat&(1<<uint(i)) != 0 {
+			rev |= 1 << uint(31-i)
+		}
+	}
+	// constraints 尾部零字节省略
+	cEnd := len(constraints)
+	for cEnd > 0 && constraints[cEnd-1] == 0 {
+		cEnd--
+	}
+	spaceStr := ""
+	if profileSpace > 0 {
+		spaceStr = string(rune('A' + profileSpace - 1))
+	}
+	tierStr := "L"
+	if tier == 1 {
+		tierStr = "H"
+	}
+	codecs := "hvc1." + spaceStr + itoa(profileIDC) + "." + hexUpper(rev) + "." + tierStr + itoa(levelIDC)
+	if cEnd > 0 {
+		codecs += "."
+		for i := 0; i < cEnd; i++ {
+			codecs += hexByte(constraints[i])
+		}
+	}
+	specs.VideoProfile = codecs
+	return true
+}
+
+func itoa(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	s := ""
+	for n > 0 {
+		s = string(rune('0'+n%10)) + s
+		n /= 10
+	}
+	return s
+}
+
+func hexUpper(v uint32) string {
+	const digits = "0123456789ABCDEF"
+	if v == 0 {
+		return "0"
+	}
+	s := ""
+	for v > 0 {
+		s = string(digits[v&0xF]) + s
+		v >>= 4
+	}
+	return s
+}
+
+func hexByte(b byte) string {
+	const digits = "0123456789ABCDEF"
+	return string([]byte{digits[b>>4], digits[b&0xF]})
 }

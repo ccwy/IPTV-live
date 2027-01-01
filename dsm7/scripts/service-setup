@@ -90,4 +90,14 @@ service_postinst ()
         printf "LOAD_PASSWORD='%s'\n" "$_pw_esc" >> "$_envf"
         install_log "service_postinst: 已写入资源加载密码(LOAD_PASSWORD)"
     fi
+
+    # 整站访问密码（可选）：留空则不写入（即不校验）
+    _apw="${wizard_access_password:-}"
+    _apw=$(printf '%s' "$_apw" | tr -d '\t\r\n')
+    if [ -n "$_apw" ]; then
+        _apw_esc=$(printf '%s' "$_apw" | sed "s/'/'\\''/g")
+        sed -i '/^[[:space:]]*ACCESS_PASSWORD=/d' "$_envf"
+        printf "ACCESS_PASSWORD='%s'\n" "$_apw_esc" >> "$_envf"
+        install_log "service_postinst: 已写入整站访问密码(ACCESS_PASSWORD)"
+    fi
 }
