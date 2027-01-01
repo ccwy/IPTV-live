@@ -750,6 +750,12 @@ func fetchUpstreamClient(rec *responseRecorder, r *http.Request, targetUrlStr st
 	// 确保上游防盗链校验通过；代理的职责是隔离前端与上游，上游看到的永远是合法的同域请求
 	forwardHeaders.Set("Referer", target.Scheme+"://"+target.Host+"/")
 	forwardHeaders.Set("Accept-Encoding", "identity") // 避免目标返回压缩内容导致解码失败
+	// m3u8/mpd 清单不透传 Range：iOS14 原生 HLS 带 Range: bytes=0-1 探测，
+	// 上游回 206 只给 2 字节，清单被判无效 403。清单需完整拉取重写，Range 无意义
+	lowerPath := strings.ToLower(target.Path)
+	if strings.HasSuffix(lowerPath, ".m3u8") || strings.HasSuffix(lowerPath, ".m3u") || strings.HasSuffix(lowerPath, ".mpd") {
+		forwardHeaders.Del("Range")
+	}
 
 	// 构造上游 GET 请求；context 绑定客户端连接，客户端断开时自动中止上游请求
 	upReq, err := http.NewRequestWithContext(r.Context(), http.MethodGet, targetUrlStr, nil)
