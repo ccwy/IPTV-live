@@ -41,7 +41,7 @@ body {
   display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
 }
 .btn {
-  padding: clamp(4px, 1.5vw, 8px) clamp(8px, 2.5vw, 14px); background: #e94560; color: #fff; border: none; border-radius: 6px;
+  padding: 6px 12px; padding: clamp(4px, 1.5vw, 8px) clamp(8px, 2.5vw, 14px); background: #e94560; color: #fff; border: none; border-radius: 6px;
   font-size: 13px; font-size: clamp(11px, 1.8vw, 13px); cursor: pointer; white-space: nowrap; transition: background .2s;
 }
 .btn:hover { background: #c73652; }
@@ -49,7 +49,7 @@ body {
 .btn-secondary { background: #0f3460; }
 .btn-secondary:hover { background: #1a4a7a; }
 .file-label {
-  display: block; text-align: center; padding: clamp(4px, 1.2vw, 7px); margin-top: 8px; background: #0f3460;
+  display: block; text-align: center; padding: 6px; padding: clamp(4px, 1.2vw, 7px); margin-top: 8px; background: #0f3460;
   border-radius: 6px; font-size: 12px; font-size: clamp(10px, 1.6vw, 12px); color: #a0c0e0; cursor: pointer; transition: background .2s;
 }
 .file-label:hover { background: #1a4a7a; }
@@ -58,7 +58,7 @@ body {
 .playlists .playlists-title { font-size: 12px; color: #7a7a9a; margin-bottom: 6px; }
 .playlists .playlists-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .playlist-btn {
-  padding: clamp(3px, 1vw, 5px) clamp(6px, 2vw, 10px); background: #0f3460; color: #a0c0e0; border: 1px solid #1a4a7a;
+  padding: 6px 12px; padding: clamp(3px, 1vw, 5px) clamp(6px, 2vw, 10px); background: #0f3460; color: #a0c0e0; border: 1px solid #1a4a7a;
   border-radius: 14px; font-size: 12px; font-size: clamp(10px, 1.6vw, 12px); cursor: pointer; white-space: nowrap;
   transition: background .2s, color .2s, border-color .2s;
 }
@@ -72,7 +72,7 @@ body {
 }
 .playlist-del:hover { background: #e94560; border-color: #e94560; color: #fff; }
 .sidebar-section input[type="text"], .sidebar-section input[type="password"], .sidebar-section select {
-  width: 100%; padding: clamp(5px, 1.5vw, 8px) clamp(6px, 2vw, 10px); background: #1a1a2e; border: 1px solid #0f3460;
+  width: 100%; padding: 6px 12px; padding: clamp(5px, 1.5vw, 8px) clamp(6px, 2vw, 10px); background: #1a1a2e; border: 1px solid #0f3460;
   border-radius: 6px; color: #e0e0e0; font-size: 13px; font-size: clamp(11px, 1.8vw, 13px); outline: none; margin-bottom: 8px;
 }
 .sidebar-section input[type="text"]:focus, .sidebar-section input[type="password"]:focus, .sidebar-section select:focus { border-color: #e94560; }
@@ -187,7 +187,7 @@ body {
   #mobile-topbar .tabs { display: none; }
   /* 左：播放器卡 */
   #main {
-    grid-column: 1; grid-row: 2; margin: 16px auto 0; min-height: 0; align-self: start; width: min(calc(100% - 16px), calc((100vh - 235px) * 16 / 9));
+    grid-column: 1; grid-row: 2; margin: 16px auto 0; min-height: 0; align-self: start; width: calc(100% - 16px); width: min(calc(100% - 16px), calc((100vh - 235px) * 16 / 9));
     background: #1d2947; border: 1px solid rgba(26,74,122,.55);
     border-radius: 16px; box-shadow: 0 4px 16px rgba(0,0,0,.35); overflow: hidden;
   }
@@ -209,7 +209,7 @@ body {
   #mobile-info .specs { margin-top: 8px; font-size: 12px; color: #a0a0c0; cursor: pointer; }
   #mobile-info .specs .specs-detail { display: block; margin-top: 4px; color: #d0d0e0; word-break: break-all; }
   #mobile-info .specs.collapsed .specs-detail { display: none; }
-  #repo-footer { display: block; grid-column: 1; grid-row: 3; width: min(calc(100% - 16px), calc((100vh - 235px) * 16 / 9)); margin: 0 auto; padding: 10px 0 14px; font-size: 12px; color: #7a7a9a; text-align: center; }
+  #repo-footer { display: block; grid-column: 1; grid-row: 3; width: calc(100% - 16px); width: min(calc(100% - 16px), calc((100vh - 235px) * 16 / 9)); margin: 0 auto; padding: 10px 0 14px; font-size: 12px; color: #7a7a9a; text-align: center; }
   #repo-footer a { color: #a0c0e0; text-decoration: none; }
   #repo-footer a:hover { color: #fff; text-decoration: underline; }
   /* 未播放占位（同移动端） */
@@ -580,4 +580,11 @@ body.light #mobile-sub-chips,body.light .channel-section,body.light #channel-cou
 @media (max-width:768px){
  body.light #sidebar{background:transparent!important}
  #mobile-sub-chips,.channel-section,#channel-count,#channel-list{box-shadow:none!important}
+}
+
+/* 低版本兼容：不支持 flex gap 时子元素 margin 近似间距 */
+@supports not (gap: 1px) {
+  .url-row > *, #mobile-info .info-head > *, #mobile-info .info-actions > *,
+  #mobile-idle .idle-actions > *, #desktop-tabs > *, #mobile-topbar .tabs > * { margin-right: 8px; }
+  .playlists .playlists-list > * { margin: 0 6px 6px 0; }
 }
