@@ -821,7 +821,7 @@ func fetchUpstreamClient(rec *responseRecorder, r *http.Request, targetUrlStr st
 	if strings.HasSuffix(urlPath, ".mpd") || strings.Contains(contentType, "dash+xml") {
 		handleMPDResponse(rec, resp, targetUrlStr)
 	} else if isM3U8ContentType(contentType) || strings.HasSuffix(urlPath, ".m3u8") || strings.HasSuffix(urlPath, ".m3u") {
-		handleM3U8Response(rec, resp, targetUrlStr, contentType, trustedHost(r.Context())) // 内部负责关闭 body
+		handleM3U8Response(rec, r, resp, targetUrlStr, contentType, trustedHost(r.Context())) // 内部负责关闭 body
 	} else if isAllowedStreamContent(contentType, urlPath) {
 		streamResponse(rec, resp) // 视频分片/密钥，流式转发
 	} else {
@@ -987,7 +987,7 @@ func dialControl(ctx context.Context, network, address string, c syscall.RawConn
 }
 
 // 缓冲并重写 m3u8 响应
-func handleM3U8Response(rec *responseRecorder, resp *http.Response, baseUrl, contentType string, trusted string) {
+func handleM3U8Response(rec *responseRecorder, r *http.Request, resp *http.Response, baseUrl, contentType string, trusted string) {
 	defer resp.Body.Close()
 
 	rawBuf, err := io.ReadAll(io.LimitReader(resp.Body, maxM3U8Bytes+1))
@@ -1039,6 +1039,7 @@ func handleM3U8Response(rec *responseRecorder, resp *http.Response, baseUrl, con
 		return
 	}
 	body = rewriteM3U8(body, baseUrl, trusted)
+	body = wrapHEVCMediaPlaylist(r.Context(), body, baseUrl, trusted)
 	setCorsHeaders(rec)
 	rec.Header().Set("Content-Type", "application/vnd.apple.mpegurl; charset=utf-8")
 	rec.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
