@@ -37,6 +37,12 @@ func requireAccess(w http.ResponseWriter, r *http.Request) bool {
 	if accessValid(r) {
 		return true
 	}
+	// 静态资源放行：关浏览器重开标签时页面从缓存恢复、cookie 已失效，
+	// CSS/JS 被拦成密码页会导致裸 HTML；资源本身不含敏感信息
+	if strings.HasPrefix(r.URL.Path, "/css/") || strings.HasPrefix(r.URL.Path, "/js/") ||
+		strings.HasPrefix(r.URL.Path, "/img/") {
+		return true
+	}
 	if r.Method == http.MethodGet && !strings.HasPrefix(r.URL.Path, "/stream") &&
 		!strings.HasPrefix(r.URL.Path, "/proxy") && !strings.HasPrefix(r.URL.Path, "/dash/") &&
 		!strings.HasPrefix(r.URL.Path, "/migu") && !strings.HasPrefix(r.URL.Path, "/playlist") &&
