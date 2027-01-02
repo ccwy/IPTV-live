@@ -1594,9 +1594,14 @@
 
   // 启动时先获取服务端配置（播放列表），失败时按空列表初始化
   fetch('/config')
-    .then(function(resp) { return resp.json(); })
+    .then(function(resp) {
+      // 整站密码未解锁（关浏览器重开标签、页面从缓存恢复）：重载走密码页
+      if (resp.status === 401) { location.reload(); return null; }
+      return resp.json();
+    })
     .then(function(cfg) {
-      if (cfg && Array.isArray(cfg.playlists) && cfg.playlists.length) {
+      if (!cfg) return;
+      if (Array.isArray(cfg.playlists) && cfg.playlists.length) {
         serverPlaylists = cfg.playlists;
       }
       // 未配置资源加载密码(authRequired=false)：把“加载”按钮移到 URL 行，隐藏多余的密码行
